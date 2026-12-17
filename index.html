@@ -29,8 +29,8 @@ a{color:inherit}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-size:30px;line-height:1;color:var(--cream)}
 .logo svg{flex:none}
 .top small{margin-left:auto;color:var(--mute);font-size:14px}
-.hero{position:relative;overflow:hidden;background:linear-gradient(180deg,#24140d,var(--wood) 30%,var(--wood2) 70%,#21120c);padding:44px 0 46px;border-bottom:8px solid #e8dcc0;box-shadow:inset 0 -8px 0 #b8a988}
-.board{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero{position:relative;z-index:7;background:linear-gradient(180deg,#24140d,var(--wood) 30%,var(--wood2) 70%,#21120c);padding:44px 0 46px;border-bottom:8px solid #e8dcc0;box-shadow:inset 0 -8px 0 #b8a988}
+.board{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
 .hero .wrap{position:relative}
 .hero label{display:block;font-size:clamp(48px,8vw,96px);line-height:.92;color:var(--cream);text-shadow:0 3px 0 #000,0 0 30px rgba(0,0,0,.6);margin-bottom:20px;max-width:900px}
 .hero label em{font-style:normal;color:#f2b13b}
@@ -39,7 +39,7 @@ a{color:inherit}
 .fbox input::placeholder{color:#7d6b55;font-weight:400}
 .fbox input:focus{outline:none;border-color:var(--acc)}
 .fbox>svg{position:absolute;left:20px;top:50%;transform:translateY(-50%);pointer-events:none}
-.sug{position:absolute;left:0;right:0;top:calc(100% + 8px);background:#fbf6ea;color:#24150e;border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.6);z-index:9;overflow:hidden;border:2px solid #111}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 8px);max-height:min(70vh,460px);overflow-y:auto;background:#fbf6ea;color:#24150e;border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.6);z-index:9;overflow:hidden;border:2px solid #111}
 .sug button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;border-radius:0;min-height:62px;padding:6px 14px;font-weight:400}
 .sug button:hover,.sug button.act{background:#efe2c4}
 .sug img{width:48px;height:48px;border-radius:6px;object-fit:cover;background:#ccc;flex:none}
