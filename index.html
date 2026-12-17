@@ -45,6 +45,38 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   <button id="delBtn" hidden>Slett låt</button>
   <button id="impBtn" class="pri">Importer tab</button>
 </div></header>
+<style>
+.find{background:var(--head);color:#f3f4f6;padding:10px 0 24px;border-bottom:1px solid #2a2f37}
+.fl{display:block;font-weight:800;font-size:clamp(26px,4vw,40px);line-height:1.1;margin:6px 0 12px;letter-spacing:-.02em}
+.fbox{position:relative;max-width:760px}
+.fbox input{width:100%;min-height:56px;border-radius:14px;border:2px solid #3a414c;background:#232831;color:#fff;padding:0 18px;font-size:18px}
+.fbox input:focus{border-color:var(--acc);outline:none}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--paper);color:var(--ink);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);z-index:8;overflow:hidden}
+.sug button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;border-radius:0;min-height:60px;padding:6px 12px;font-weight:400}
+.sug button:hover,.sug button.act{background:var(--soft)}
+.sug img,.card img{width:48px;height:48px;border-radius:8px;object-fit:cover;background:#333;flex:none}
+.sug b{display:block;font-weight:700}.sug small{color:var(--mute)}
+.card{margin-top:16px;max-width:760px;background:#1d2128;border:1px solid #333a44;border-radius:16px;padding:16px;display:grid;gap:14px}
+.card .hd{display:flex;gap:14px;align-items:center}.card img{width:72px;height:72px}
+.card .hd b{display:block;font-size:22px;line-height:1.15}.card .hd span{color:#a8afba;font-size:14px}
+.card .acts{display:flex;flex-wrap:wrap;gap:8px}
+.card a,.card button{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:#2a303a;color:#f3f4f6;text-decoration:none;font-weight:600;border:0}
+.card .yt{background:var(--acc);color:#fff;font-size:17px}
+.card .lib{background:#fff;color:#14171c}
+.card .paste{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.card .paste input{flex:1 1 240px;min-height:44px;border-radius:10px;border:1px solid #3a414c;background:#232831;color:#fff;padding:0 12px;font-size:16px}
+.card p{margin:0;color:#a8afba;font-size:14px}
+.vo .sheetWrap,.vo #trk,.vo #demoNote,.vo .credit,.vo #offGrp,.vo #metroBtn,.vo #countBtn,.vo #bothBtn{display:none!important}
+.vo #ytHost{max-width:960px}
+</style>
+<section class="find"><div class="wrap">
+  <label for="q" class="fl">Hvilken låt vil du lære?</label>
+  <div class="fbox">
+    <input id="q" type="search" placeholder="Skriv artist og låt, f.eks. Dire Straits Sultans of Swing" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="sug">
+    <div id="sug" class="sug" role="listbox" hidden></div>
+  </div>
+  <div id="card" class="card" hidden></div>
+</div></section>
 <section class="hero"><div class="wrap">
   <h1 id="ttl">Laster…</h1>
   <p id="art"></p>
@@ -446,7 +478,7 @@ function drawCursor(p,force){
   $('pos').textContent=p<-.01&&own()?'Inntelling…':`Takt ${m+1} / ${S.song.nM} · slag ${Math.floor(pc-m*B)+1}`}
 
 /* ---------- Hovedløkke ---------- */
-function frame(){requestAnimationFrame(frame);if(!S.song||!mPos.length)return;
+function frame(){requestAnimationFrame(frame);if(S.videoOnly&&S.src==='yt'&&!failed.yt)return voFrame();if(!S.song||!mPos.length)return;
   let p=curPos();
   if(own()&&S.playing&&p>=S.endBeat-1e-3){stopSynth();if(S.loop){wrapLoop();S.pos=loopStart();startSynth(false)}else{S.playing=false;S.pos=0;icon()}p=curPos()}
   else if(!own()&&S.loop&&mPlaying()&&p>=loopEnd()){wrapLoop();mSeek(loopStart())}
@@ -457,7 +489,7 @@ function frame(){requestAnimationFrame(frame);if(!S.song||!mPos.length)return;
 /* ---------- UI ---------- */
 function fillSongs(){songs=[...CLASSICS,...DEMOS,...custom];const og=(l,a)=>`<optgroup label="${l}">${a.map(s=>`<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('')}</optgroup>`;$('songSel').innerHTML=og('Klassikere med ekte tabs',CLASSICS)+og('Øvelser',DEMOS)+
   (custom.length?`<optgroup label="Mine låter">${custom.map(s=>`<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('')}</optgroup>`:'')}
-function openSong(id,ti){if(own()&&S.playing){stopSynth();S.playing=false}
+function openSong(id,ti){if(S.videoOnly){S.videoOnly=false;S.ab=null;document.body.classList.remove('vo');abLabel()}if(own()&&S.playing){stopSynth();S.playing=false}
   const s=songs.find(x=>x.id===id)||songs[0];S.song=prep(s);S.ti=Math.min(ti??s.defTi??0,s.tracks.length-1);S.pos=0;S.loop=null;S.pick=null;
   $('songSel').value=s.id;$('ttl').textContent=s.title;$('art').textContent=s.artist||'';
   $('delBtn').hidden=!custom.some(c=>c.id===s.id);$('delBtn').textContent='Slett låt';
@@ -468,7 +500,7 @@ function tracksUI(){const t=S.song.tracks;
   $('trk').innerHTML=t.map((tr,i)=>`<button data-t="${i}" aria-pressed="${i===S.ti}">${esc(tr.name)}</button>`).join('')+`<span class="meta">${bpm()} BPM · ${S.song.num||S.song.beats}/${S.song.den||4} · ${S.song.nM} takter</span>`;
   $('bothBtn').hidden=t.length<2;if(audio&&ac&&busSong!==S.song)makeBuses();else mix()}
 function syncUI(){$('off').value=off().toFixed(2);$('bpmLbl').textContent=bpm()+' BPM'}
-function setSrc(s){if(own()&&S.playing){S.pos=Math.max(S.anchorBeat,curPos());stopSynth();S.playing=false}
+function setSrc(s){if(S.videoOnly&&s!=='yt')exitVO();if(own()&&S.playing){S.pos=Math.max(S.anchorBeat,curPos());stopSynth();S.playing=false}
   if(S.src==='yt'&&ytOk)yt.pauseVideo();if(S.src==='sp'&&sp&&!spSt.paused)sp.togglePlay();
   S.src=s;document.querySelectorAll('#srcSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));
   $('ext').hidden=s==='synth';$('ytHost').hidden=s!=='yt'||!yt||failed.yt;$('spHost').hidden=s!=='sp'||!sp||failed.sp;msg('');$('follow').hidden=true;$('offGrp').hidden=false;
@@ -477,7 +509,7 @@ function setSrc(s){if(own()&&S.playing){S.pos=Math.max(S.anchorBeat,curPos());st
   $('url').value=(s==='yt'?lk().yt:lk().sp)||'';
   const dis=s==='sp';$('spd').disabled=dis;document.querySelectorAll('.spd button').forEach(b=>b.disabled=dis);if(dis&&S.rate!==1)setRateQuiet(1);
   if(s==='yt'&&ytOk)yt.setPlaybackRate(S.rate);
-  if(s!=='synth'&&$('url').value)connect();lastIcon=null;fRate()}
+  if(s!=='synth'&&$('url').value&&!S.videoOnly)connect();lastIcon=null;fRate()}
 function connect(){const u=$('url').value.trim();if(!u)return;
   if(S.src==='yt'){const id=ytId(u);if(!id)return msg('Fant ingen YouTube-video-ID i lenka.',1);lk().yt=u;saveLinks();extId=id;if(failed.yt)return enterFollow();openYT(id)}
   else{const uri=spUri(u);if(!uri)return msg('Lenka må peke på et spor, som open.spotify.com/track/…',1);lk().sp=u;saveLinks();extId=uri;if(failed.sp)return enterFollow();openSP(uri)}}
@@ -494,9 +526,9 @@ function setOff(v){lk().off=Math.round(v*100)/100;saveLinks();syncUI()}
 $('songSel').onchange=e=>openSong(e.target.value);
 $('trk').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;S.ti=+b.dataset.t;tracksUI();layout();if(own()&&S.playing){S.pos=Math.max(S.anchorBeat,curPos());stopSynth();startSynth(false)}};
 $('srcSeg').onclick=e=>{const b=e.target.closest('button');b&&setSrc(b.dataset.s)};
-$('loadUrl').onclick=connect;
+$('loadUrl').onclick=()=>{exitVO();connect()};
 const linkSrc=t=>ytId(t)&&/you|^[\w-]{11}$/.test(t)?'yt':spUri(t)?'sp':null;
-function useLink(t){t=t.trim();const k=linkSrc(t);if(!k)return false;if(S.src!==k)setSrc(k);$('url').value=t;connect();$('ext').scrollIntoView({block:'nearest',behavior:'smooth'});return true}
+function useLink(t){exitVO();t=t.trim();const k=linkSrc(t);if(!k)return false;if(S.src!==k)setSrc(k);$('url').value=t;connect();$('ext').scrollIntoView({block:'nearest',behavior:'smooth'});return true}
 addEventListener('paste',e=>{if(e.target.closest?.('input,textarea'))return;const t=e.clipboardData?.getData('text')||'';if(useLink(t))e.preventDefault()});
 $('url').addEventListener('paste',e=>{const t=e.clipboardData?.getData('text')||'';if(linkSrc(t.trim())){e.preventDefault();useLink(t)}});
 $('fStart').onclick=fStart;$('fSync').onclick=fSync;
@@ -507,14 +539,14 @@ $('tapStart').onclick=()=>{if(!mReady())return msg('Koble til og start låta fø
 let taps=[];$('tapTempo').onclick=()=>{const n=performance.now();if(taps.length&&n-taps.at(-1)>2000)taps=[];taps.push(n);
   if(taps.length>=4){const iv=(taps.at(-1)-taps[0])/(taps.length-1);lk().bpm=Math.round(60000/iv);saveLinks();syncUI();tracksUI()}else $('bpmLbl').textContent='Tapp '+(4-taps.length)+' til…'};
 $('play').onclick=togglePlay;
-$('home').onclick=()=>seekBeat(loopStart());
+$('home').onclick=()=>S.videoOnly?voSeek(S.ab?S.ab[0]:0):seekBeat(loopStart());
 $('spd').oninput=e=>setRate(+e.target.value/100);
 document.querySelectorAll('.spd button').forEach(b=>b.onclick=()=>setRate(+b.dataset.r/100));
 const tog=(id,k,after)=>$(id).onclick=()=>{S[k]=!S[k];$(id).setAttribute('aria-pressed',S[k]);after?.()};
 tog('trainBtn','train');tog('countBtn','countIn');
 tog('metroBtn','metro',()=>{if(own()&&S.playing){S.pos=Math.max(S.anchorBeat,curPos());stopSynth();startSynth(false)}});
 tog('bothBtn','both',()=>{mix();if(own()&&S.playing){S.pos=Math.max(S.anchorBeat,curPos());stopSynth();startSynth(false)}});
-$('loopBtn').onclick=()=>{if(S.loop||S.pick){S.loop=null;S.pick=null;$('loopBtn').setAttribute('aria-pressed',false);$('loopBtn').textContent='Loop';msg('')}
+$('loopBtn').onclick=()=>{if(S.videoOnly)return abClick();if(S.loop||S.pick){S.loop=null;S.pick=null;$('loopBtn').setAttribute('aria-pressed',false);$('loopBtn').textContent='Loop';msg('')}
   else{S.pick=[];$('loopBtn').setAttribute('aria-pressed',true);$('loopBtn').textContent='Velg takter…';msg('Klikk på første takt i loopen, deretter på siste.')}markLoop()};
 sheet.onclick=e=>{const r=e.target.closest('.mb')||e.target.closest('svg')&&document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.classList?.contains('mb'));if(!r)return;const m=+r.dataset.m;
   if(S.pick){S.pick.push(m);if(S.pick.length===2){S.loop=[Math.min(...S.pick),Math.max(...S.pick)];S.pick=null;$('loopBtn').textContent=`Loop ${S.loop[0]+1}–${S.loop[1]+1} ✕`;msg('');seekBeat(S.loop[0]*S.song.beats)}markLoop();return}
@@ -522,6 +554,7 @@ sheet.onclick=e=>{const r=e.target.closest('.mb')||e.target.closest('svg')&&docu
 $('delBtn').onclick=()=>{const b=$('delBtn');if(b.textContent!=='Bekreft sletting'){b.textContent='Bekreft sletting';return}
   custom=custom.filter(c=>c.id!==S.song.id);store.set('tablocked.songs',custom);delete links[S.song.id];saveLinks();fillSongs();openSong(DEMOS[0].id)};
 addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||!$('imp').hidden)return;const B=S.song.beats;
+  if(S.videoOnly&&mReady()){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();return voSeek(mTime()+(e.key==='ArrowRight'?5:-5))}if(e.key==='Home')return voSeek(S.ab?S.ab[0]:0);if(e.key==='l'||e.key==='L')return abClick()}
   if(e.code==='Space'){e.preventDefault();togglePlay()}else if(e.key==='ArrowRight'){e.preventDefault();seekBeat((Math.floor(S.pos/B+1e-6)+1)*B)}
   else if(e.key==='ArrowLeft'){e.preventDefault();seekBeat((Math.ceil(S.pos/B-1e-6)-1)*B)}else if(e.key==='Home')seekBeat(loopStart());
   else if((e.key==='s'||e.key==='S')&&failed[S.src])fSync();else if(e.key==='+'||e.key==='=')setRate(S.rate+.05);else if(e.key==='-')setRate(S.rate-.05)});
@@ -591,7 +624,7 @@ function recognize(raw,author,link){
   const hit=songs.find(x=>(x.match||[]).some(k=>nr.includes(k)))||songs.find(x=>!x.id.startsWith('demo')&&norm(x.title).length>2&&(nt===norm(x.title)||nr.includes(norm(x.title))));
   rec={artist,title,link,hit};showRec();
   if(hit&&hit.id!==S.song.id){const L=links[hit.id]||(links[hit.id]={});if(link)L[S.src]=link;saveLinks();openSong(hit.id)}}
-function showRec(){const r=rec,el=$('rec');if(!r)return el.hidden=true;el.hidden=false;const q=encodeURIComponent((r.artist+' '+r.title).trim()),name=esc((r.artist?r.artist+' – ':'')+r.title);
+function showRec(){const r=rec,el=$('rec');if(!r||(S.videoOnly&&!r.hit))return el.hidden=true;el.hidden=false;const q=encodeURIComponent((r.artist+' '+r.title).trim()),name=esc((r.artist?r.artist+' – ':'')+r.title);
   el.innerHTML=r.hit?`<span class="lbl">Gjenkjent låt</span><b>${name}</b><span class="hint">Taben «${esc(r.hit.title)}» er åpnet og følger musikken.</span>`:
    `<span class="lbl">Gjenkjent låt</span><b>${name}</b><span class="hint">Denne låta har ingen tab i biblioteket ennå. Last ned en Guitar Pro-fil av den (velg filer merket Guitar Pro) og importer den, så ruller fanene med videoen.</span>
    <div class="mrow"><a href="https://www.songsterr.com/?pattern=${q}" target="_blank" rel="noopener">Se på Songsterr</a><a href="https://www.ultimate-guitar.com/search.php?search_type=title&value=${q}" target="_blank" rel="noopener">Finn Guitar Pro-fil på Ultimate Guitar</a><button class="go" id="recImp">Importer tab for denne låta</button></div>`;
@@ -639,6 +672,61 @@ const dz=$('drop');['dragover','dragenter'].forEach(x=>dz.addEventListener(x,e=>
 dz.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];f&&readGp(f)});
 addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault()});
 addEventListener('drop',e=>{if(e.target.closest('#drop'))return;const f=e.dataTransfer?.files[0];if(!f)return;e.preventDefault();$('imp').hidden=false;readGp(f)});
+
+/* ---------- Søk etter låt ---------- */
+let sugItems=[],sugAct=-1,qTimer=null,qSeq=0,pick=null;
+const ytS=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+async function searchSongs(q){const my=++qSeq;
+  try{const j=await fetch('https://itunes.apple.com/search?entity=song&limit=12&country=NO&term='+encodeURIComponent(q)).then(r=>r.json());if(my!==qSeq)return null;
+    const seen=new Set();return(j.results||[]).filter(x=>{const k=norm(x.artistName+' '+x.trackName.replace(/\s*[(\[].*$/,''));if(seen.has(k))return false;seen.add(k);return true}).slice(0,7)
+      .map(x=>({artist:x.artistName,title:x.trackName.replace(/\s*[(\[](remaster|.*version|live).*$/i,''),album:x.collectionName,year:(x.releaseDate||'').slice(0,4),art:(x.artworkUrl100||'').replace('100x100','200x200')}))}
+  catch{return my===qSeq?[{artist:'',title:q,album:'',year:'',art:''}]:null}}
+function renderSug(){const el=$('sug');el.hidden=!sugItems.length;$('q').setAttribute('aria-expanded',!el.hidden);
+  el.innerHTML=sugItems.map((x,i)=>`<button role="option" data-i="${i}" class="${i===sugAct?'act':''}">${x.art?`<img src="${esc(x.art)}" alt="" onerror="this.style.visibility='hidden'">`:''}<span><b>${esc(x.title)}</b><small>${esc(x.artist)}${x.year?' · '+esc(x.year):''}</small></span></button>`).join('')}
+$('q').addEventListener('input',()=>{clearTimeout(qTimer);const q=$('q').value.trim();if(q.length<2){sugItems=[];renderSug();return}
+  qTimer=setTimeout(async()=>{const r=await searchSongs(q);if(r){sugItems=r;sugAct=-1;renderSug()}},280)});
+$('q').addEventListener('keydown',async e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!sugItems.length)return;e.preventDefault();sugAct=(sugAct+(e.key==='ArrowDown'?1:-1)+sugItems.length)%sugItems.length;renderSug()}
+  else if(e.key==='Enter'){e.preventDefault();const q=$('q').value.trim();if(!q)return;if(useLink(q))return;
+    if(!sugItems.length){clearTimeout(qTimer);const r=await searchSongs(q);if(r)sugItems=r}
+    if(sugItems.length)choose(sugItems[Math.max(0,sugAct)])}
+  else if(e.key==='Escape'){sugItems=[];renderSug()}});
+$('sug').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');b&&choose(sugItems[+b.dataset.i])});
+document.addEventListener('click',e=>{if(!e.target.closest('.fbox')){$('sug').hidden=true}});
+$('q').addEventListener('focus',()=>{if(sugItems.length)$('sug').hidden=false});
+function libHit(artist,title){const nt=norm(title),nb=norm(artist+' '+title);
+  return songs.find(x=>(x.match||[]).some(k=>nb.includes(k)))||songs.find(x=>!x.id.startsWith('demo')&&norm(x.title).length>2&&nt===norm(x.title))}
+function choose(x){pick=x;sugItems=[];renderSug();$('q').value=(x.artist?x.artist+' – ':'')+x.title;
+  const q=(x.artist+' '+x.title).trim(),hit=libHit(x.artist,x.title),c=$('card');c.hidden=false;
+  c.innerHTML=`<div class="hd">${x.art?`<img src="${esc(x.art)}" alt="" onerror="this.remove()">`:''}<div><span>Gjenkjent låt</span><b>${esc(x.title)}</b><span>${esc([x.artist,x.album,x.year].filter(Boolean).join(' · '))}</span></div></div>
+   <div class="acts">${hit?`<button class="lib" id="cLib">Åpne taben i Tablocked</button>`:''}
+    <a class="yt" href="${ytS(q+' guitar tab')}" target="_blank" rel="noopener">Se tab-videoer på YouTube</a>
+    <a href="${ytS(q+' guitar lesson')}" target="_blank" rel="noopener">Gitarleksjoner</a>
+    <a href="https://www.songsterr.com/?pattern=${encodeURIComponent(q)}" target="_blank" rel="noopener">Songsterr</a>
+    <a href="https://www.ultimate-guitar.com/search.php?search_type=title&value=${encodeURIComponent(q)}" target="_blank" rel="noopener">Ultimate Guitar</a></div>
+   <p>Fant du en tab-video du liker? Lim inn lenka her, så spiller den i Tablocked med fartskontroll og A–B-loop.</p>
+   <div class="paste"><input id="cUrl" type="text" placeholder="Lim inn YouTube-lenka til tab-videoen"><button class="yt" id="cPlay">Øv med videoen</button></div>`;
+  $('cLib')?.addEventListener('click',()=>{exitVO();openSong(hit.id);$('card').hidden=true;$('trk').scrollIntoView({behavior:'smooth',block:'start'})});
+  const go=()=>{const u=$('cUrl').value.trim(),id=ytId(u);if(!id){$('cUrl').focus();return msg('Fant ingen YouTube-video i lenka.',1)}videoOnly(u,id)};
+  $('cPlay').onclick=go;$('cUrl').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+  $('cUrl').addEventListener('paste',e=>{const t=e.clipboardData?.getData('text')||'';if(ytId(t.trim())){e.preventDefault();$('cUrl').value=t.trim();go()}})}
+
+/* ---------- Øvemodus med video (uten tab) ---------- */
+function videoOnly(u,id){if(own()&&S.playing){stopSynth();S.playing=false}
+  S.videoOnly=true;S.ab=null;document.body.classList.add('vo');abLabel();
+  if(S.src!=='yt')setSrc('yt');$('url').value=u;extId=id;msg('');
+  $('ttl').textContent=pick?.title||'Øv med video';$('art').textContent=(pick?.artist?pick.artist+' · ':'')+'øvemodus: fanene vises i videoen';
+  if(failed.yt)enterFollow();else openYT(id);
+  $('ext').scrollIntoView({behavior:'smooth',block:'start'})}
+function exitVO(){if(!S.videoOnly)return;S.videoOnly=false;S.ab=null;document.body.classList.remove('vo');abLabel();if(S.song){$('ttl').textContent=S.song.title;$('art').textContent=S.song.artist||'';layout()}}
+const fmt=t=>{t=Math.max(0,t||0);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
+function abLabel(){const b=$('loopBtn');if(!S.videoOnly){if(!S.loop&&!S.pick){b.textContent='Loop';b.setAttribute('aria-pressed',false)}return}
+  b.setAttribute('aria-pressed',!!S.ab);b.textContent=!S.ab?'Loop: sett A':S.ab.length<2?`A ${fmt(S.ab[0])} · sett B`:`Loop ${fmt(S.ab[0])}–${fmt(S.ab[1])} ✕`}
+function abClick(){if(!mReady())return;const t=mTime();if(!S.ab)S.ab=[t];else if(S.ab.length<2){if(t>S.ab[0]+.3)S.ab.push(t);else S.ab=[t]}else S.ab=null;abLabel()}
+function voFrame(){if(!mReady()){$('pos').textContent='Video';icon();return}const t=mTime(),d=S.src==='yt'?yt.getDuration?.():0;
+  if(S.ab?.length===2&&mPlaying()&&t>=S.ab[1]){wrapLoop();yt.seekTo(S.ab[0],true)}
+  $('pos').textContent=fmt(t)+(d?' / '+fmt(d):'');icon()}
+function voSeek(t){if(mReady())yt.seekTo(Math.max(0,t),true)}
 
 /* ---------- Oppstart ---------- */
 const hot=window.claude?.hot;
