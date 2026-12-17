@@ -162,10 +162,20 @@ function one([k,base],q){const c=new AbortController();setTimeout(()=>c.abort(),
   return fetch(u,{signal:c.signal}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
     const list=(k==='inv'?j:j.items||[]).map(x=>k==='inv'?{id:x.videoId,title:x.title,by:x.author,len:x.lengthSeconds}:{id:(x.url||'').split('v=')[1],title:x.title,by:x.uploaderName,len:x.duration}).filter(x=>x.id&&x.id.length===11&&x.title);
     if(!list.length)throw 0;return list})}
-async function findVideos(artist,title){const q=`${artist} ${title} guitar tab`.trim();
-  const list=await Promise.any(SRC.map(s=>one(s,q)));const nt=norm(title),na=norm(artist);
-  const score=v=>{const t=norm(v.title);return(/\btabs?\b/.test(t)?4:0)+(/lesson|tutorial|leksjon/.test(t)?1:0)+(nt&&t.includes(nt)?4:0)+(na&&t.includes(na)?1:0)-(/shorts|reaction|reacts|karaoke/.test(t)?6:0)-(v.len&&(v.len<45||v.len>1800)?4:0)};
-  const seen=new Set();return list.filter(v=>!seen.has(v.id)&&seen.add(v.id)).map((v,i)=>({...v,s:score(v)-i*.05})).sort((a,b)=>b.s-a.s).slice(0,8)}
+/* Favorittkanaler: første treff i lista prioriteres mest */
+const PREF=[
+  {artist:/dire straits/,channels:['jose churruca','mr tabs']},
+  {artist:/.*/,channels:['mr tabs']}];
+const prefFor=a=>(PREF.find(p=>p.artist.test(norm(a)))||{channels:[]}).channels;
+const anyOf=q=>Promise.any(SRC.map(s=>one(s,q)));
+async function findVideos(artist,title){const base=`${artist} ${title}`.trim(),pref=prefFor(artist),nt=norm(title),na=norm(artist);
+  const res=await Promise.allSettled([anyOf(base+' guitar tab'),...pref.map(c=>anyOf(base+' '+c))]);
+  const list=res.flatMap(r=>r.status==='fulfilled'?r.value:[]);if(!list.length)throw new Error('ingen');
+  const score=(v,i)=>{const t=norm(v.title),by=norm(v.by||''),pi=pref.findIndex(c=>by.includes(c));
+    return(/\btabs?\b/.test(t)?4:0)+(/lesson|tutorial|leksjon/.test(t)?1:0)+(nt&&t.includes(nt)?4:0)+(na&&t.includes(na)?1:0)
+      +(pi>=0&&(!nt||t.includes(nt))?30-pi*10:0)-(/backing track|no vocals/.test(t)?5:0)-(/\blive\b|alchemy/.test(t)&&!/live/.test(nt)?2:0)
+      -(/shorts|reaction|reacts|karaoke/.test(t)?6:0)-(v.len&&(v.len<45||v.len>1800)?4:0)-i*.01};
+  const seen=new Set();return list.filter(v=>!seen.has(v.id)&&seen.add(v.id)).map((v,i)=>({...v,s:score(v,i)})).sort((x,y)=>y.s-x.s).slice(0,10)}
 
 /* ---------- Valg av låt ---------- */
 let cands=[],ci=0,recent=store.get('tablocked.recent',[]);
