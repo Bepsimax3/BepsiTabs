@@ -1,5 +1,5 @@
 # BepsiTabs
 
-Gitar-tabspiller inspirert av Songsterr. Rytme/lead, fartskontroll, loop og synk mot YouTube/Spotify.
+Skriv inn en låt, så finner BepsiTabs en tab-video på YouTube. Velg gitar, rytme, lead eller bass, senk farten og loop vanskelige partier.
 
-Åpne: https://bepsimax3.github.io/Tablocked/
+Åpne: https://bepsimax3.github.io/BepsiTabs/
