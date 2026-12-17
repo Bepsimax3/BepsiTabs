@@ -94,7 +94,7 @@ a{color:inherit}
 <section class="wrap intro" id="intro"><ol class="steps">
   <li data-n="1"><b>Skriv inn låta</b><span>Velg blant forslagene, så kjenner BepsiTabs igjen artist og låt.</span></li>
   <li data-n="2"><b>Velg gitar, rytme, lead eller bass</b><span>Den beste tab-videoen for delen du vil lære, starter med en gang. Flere alternativer ligger ved siden av.</span></li>
-  <li data-n="3"><b>Øv i ditt tempo</b><span>Senk farten, loop det vanskelige partiet, eller øv til metronomen alene i låtas tempo.</span></li>
+  <li data-n="3"><b>Øv i ditt tempo</b><span>Senk farten, loop det vanskelige partiet, eller øv til metronomen i låtas tempo.</span></li>
 </ol></section>
 
 <style>
@@ -167,26 +167,9 @@ a{color:inherit}
 .spd b{font-variant-numeric:tabular-nums;width:52px;text-align:right;color:#f2b13b}
 .spd button{padding:0 10px;font-size:14px}
 .tg{display:flex;gap:6px;flex-wrap:wrap}
-.mp{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-radius:12px;background:#0b0908;box-shadow:inset 0 1px 4px #000}
-.mp label{font-size:22px;color:var(--cream)}
-.mp input{width:86px;min-height:40px;border-radius:8px;border:1px solid #3b322c;background:#1a1512;color:#f2b13b;font:600 18px ui-monospace,Menlo,monospace;text-align:center}
-.mp button{min-height:40px}
-.mp .mtap{background:var(--burst)!important;color:#fff!important}
-.msrc{color:var(--mute);font-size:13px;flex:1 1 220px}
-.mdot{width:16px;height:16px;border-radius:50%;background:#3b322c;box-shadow:inset 0 1px 2px #000;transition:background .05s}
-.mdot.on{background:#f2b13b;box-shadow:0 0 12px #f2b13b}.mdot.acc{background:var(--acc);box-shadow:0 0 14px var(--acc)}
 .tg button{font-size:14px}
 </style>
 <div class="bar"><div class="wrap">
-  <div class="mp" id="mp" hidden>
-    <span class="mdot" id="mDot" aria-hidden="true"></span>
-    <label class="disp" for="mBpm">BPM</label><input id="mBpm" type="number" min="30" max="300" step="0.5" inputmode="decimal" aria-label="Tempo i slag per minutt">
-    <button id="mMinus" aria-label="5 BPM saktere">−5</button><button id="mPlus" aria-label="5 BPM raskere">+5</button>
-    <button id="mHalf" title="Halver tempoet">÷2</button><button id="mDouble" title="Doble tempoet">×2</button>
-    <button id="mSig" title="Slag per takt">4/4</button>
-    <button id="mTap" class="mtap" title="Trykk i takt for å sette tempoet (T)">Tap tempo</button>
-    <span class="msrc" id="mSrc"></span>
-  </div>
   <button class="ic" id="back" aria-label="5 sekunder tilbake">−5s</button>
   <button class="play" id="play" aria-label="Spill av"><svg id="pIc" width="22" height="22" viewBox="0 0 22 22" fill="#fff"><path d="M6 3l14 8-14 8z"/></svg></button>
   <button class="ic" id="fwd" aria-label="5 sekunder fram">+5s</button>
@@ -199,7 +182,7 @@ a{color:inherit}
   </div>
   <div class="tg">
     <button id="loop" aria-pressed="false">Loop: sett A</button>
-    <button id="metro" aria-pressed="false" title="Slå metronomen av og på (M)">Metronom</button>
+    <button id="metro" aria-pressed="false" title="Metronom i låtas tempo (M)">Metronom</button>
   </div>
 </div></div>
 
@@ -318,35 +301,27 @@ $('spd').oninput=e=>setRate(+e.target.value/100);document.querySelectorAll('.spd
 $('loop').onclick=abClick;
 addEventListener('keydown',e=>{if(e.target.closest('input'))return;
   if(e.code==='Space'){e.preventDefault();toggle()}else if(e.key==='ArrowRight'){e.preventDefault();ready()&&seek(yt.getCurrentTime()+5)}else if(e.key==='ArrowLeft'){e.preventDefault();ready()&&seek(yt.getCurrentTime()-5)}
-  else if(e.key==='l'||e.key==='L')abClick();else if(e.key==='m'||e.key==='M')metroToggle();else if(e.key==='t'||e.key==='T')metroTap();else if(e.key==='+'||e.key==='=')setRate(rate+.05);else if(e.key==='-')setRate(rate-.05);else if(e.key==='/'){e.preventDefault();$('q').focus()}});
+  else if(e.key==='l'||e.key==='L')abClick();else if(e.key==='m'||e.key==='M')metroToggle();else if(e.key==='+'||e.key==='=')setRate(rate+.05);else if(e.key==='-')setRate(rate-.05);else if(e.key==='/'){e.preventDefault();$('q').focus()}});
 
-/* ---------- Metronom (går for seg selv, uavhengig av videoen) ---------- */
-let ac=null,mOn=false,mBpm=100,mSig=4,mT=0,mBeat=0,mTimer=null,taps=[];const bpmCache={};
+/* ---------- Metronom i låtas tempo ---------- */
+let ac=null,mOn=false,mBpm=0,mT=0,mBeat=0,mTimer=null;const bpmCache={};
 function jsonp(url){return new Promise((res,rej)=>{const cb='dz'+Math.random().toString(36).slice(2),sc=document.createElement('script'),to=setTimeout(()=>{c();rej()},8000);
   function c(){clearTimeout(to);delete window[cb];sc.remove()}window[cb]=d=>{c();res(d)};sc.src=url+(url.includes('?')?'&':'?')+'output=jsonp&callback='+cb;sc.onerror=()=>{c();rej()};document.head.append(sc)})}
 async function getBpm(artist,title){const nt=norm(title),live=/live/.test(nt);
   let r=await jsonp('https://api.deezer.com/search?limit=6&q='+encodeURIComponent(`artist:"${artist}" track:"${title}"`)).catch(()=>({}));
   if(!r.data?.length)r=await jsonp('https://api.deezer.com/search?limit=6&q='+encodeURIComponent(artist+' '+title)).catch(()=>({}));
   const items=(r.data||[]).filter(x=>norm(x.title).includes(nt)&&(live||!/\blive\b/.test(norm(x.title))));
-  for(const it of items.slice(0,4)){const d=await jsonp('https://api.deezer.com/track/'+it.id).catch(()=>({}));if(d.bpm>0)return Math.round(d.bpm*2)/2}return 0}
-const metroInfo=t=>$('mSrc').textContent=t;
-function setBpm(b){mBpm=Math.max(30,Math.min(300,Math.round(b*2)/2||100));$('mBpm').value=mBpm}
-async function metroForSong(){if(!song||song.title==='Egen video')return metroInfo('Skriv inn tempoet, eller bruk «Tap tempo».');
-  const key=norm(song.artist+' '+song.title),x=song;
-  if(bpmCache[key]==null){metroInfo('Henter tempoet til låta …');bpmCache[key]=await getBpm(x.artist,x.title).catch(()=>0)}
-  if(song!==x)return;if(bpmCache[key])setBpm(bpmCache[key]);
-  metroInfo(bpmCache[key]?`Låtas tempo: ${bpmCache[key]} BPM (fra Deezer). Senk det for å øve sakte.`:'Fant ikke tempoet til låta. Skriv det inn, eller bruk «Tap tempo».')}
-function click(when,acc){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=acc?1760:1180;g.gain.setValueAtTime(acc?.6:.4,when);g.gain.exponentialRampToValueAtTime(.001,when+.05);o.connect(g).connect(ac.destination);o.start(when);o.stop(when+.06);
-  setTimeout(()=>{const d=$('mDot');d.className='mdot '+(acc?'acc':'on');setTimeout(()=>d.className='mdot',90)},Math.max(0,(when-ac.currentTime)*1000))}
-function mPump(){while(mT<ac.currentTime+.15){click(mT,mSig>1&&mBeat%mSig===0);mT+=60/mBpm;mBeat++}}
-function metroToggle(){mOn=!mOn;$('metro').setAttribute('aria-pressed',mOn);$('mp').hidden=!mOn;clearInterval(mTimer);mTimer=null;
-  if(mOn){if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();mBeat=0;mT=ac.currentTime+.08;mTimer=setInterval(mPump,25);mPump();if(!$('mSrc').textContent)metroForSong()}}
-function metroTap(){const n=performance.now()/1000;if(taps.length&&n-taps[taps.length-1]>2.5)taps=[];taps.push(n);taps=taps.slice(-8);
-  if(taps.length>=3){setBpm(60/((taps[taps.length-1]-taps[0])/(taps.length-1)));metroInfo(`Tempo fra tapping: ${mBpm} BPM.`);if(mOn){mBeat=0;mT=ac.currentTime+60/mBpm}}else metroInfo(`Fortsett å trykke i takt (${3-taps.length} til) …`)}
-$('metro').onclick=metroToggle;$('mTap').onclick=metroTap;
-$('mMinus').onclick=()=>setBpm(mBpm-5);$('mPlus').onclick=()=>setBpm(mBpm+5);$('mHalf').onclick=()=>setBpm(mBpm/2);$('mDouble').onclick=()=>setBpm(mBpm*2);
-$('mSig').onclick=()=>{mSig=mSig===4?3:mSig===3?2:mSig===2?1:4;$('mSig').textContent=mSig===1?'Ingen aksent':mSig+'/4';mBeat=0};
-$('mBpm').addEventListener('change',e=>setBpm(+e.target.value));setBpm(100);
+  for(const it of items.slice(0,4)){const d=await jsonp('https://api.deezer.com/track/'+it.id).catch(()=>({}));if(d.bpm>0)return Math.round(d.bpm)}return 0}
+function mLabel(){$('metro').textContent=mOn?`Metronom · ${mBpm||'…'} BPM`:'Metronom'}
+async function metroForSong(){const x=song;if(!x||x.title==='Egen video'){mBpm=100;return mLabel()}
+  const key=norm(x.artist+' '+x.title);if(bpmCache[key]==null)bpmCache[key]=await getBpm(x.artist,x.title).catch(()=>0);
+  if(song!==x)return;mBpm=bpmCache[key]||100;mLabel()}
+function click(when,acc){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=acc?1760:1180;g.gain.setValueAtTime(acc?.6:.4,when);g.gain.exponentialRampToValueAtTime(.001,when+.05);o.connect(g).connect(ac.destination);o.start(when);o.stop(when+.06)}
+function mPump(){if(!mBpm)return;if(mT<ac.currentTime)mT=ac.currentTime+.05;while(mT<ac.currentTime+.15){click(mT,mBeat%4===0);mT+=60/mBpm;mBeat++}}
+async function metroToggle(){mOn=!mOn;$('metro').setAttribute('aria-pressed',mOn);clearInterval(mTimer);mTimer=null;mLabel();
+  if(mOn){if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();mBeat=0;mT=0;mTimer=setInterval(mPump,25);
+    if(!mBpm)await metroForSong();mLabel()}}
+$('metro').onclick=metroToggle;
 
 /* ---------- Forslag og nylig øvd ---------- */
 const EX=['Sultans of Swing','Wonderwall','Smoke on the Water','Nothing Else Matters','Seven Nation Army'];
