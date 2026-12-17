@@ -76,7 +76,7 @@ a{color:inherit}
 </style>
 <section class="wrap intro" id="intro"><ol class="steps">
   <li data-n="1"><b>Skriv inn låta</b><span>Velg blant forslagene, så kjenner Tablocked igjen artist og låt.</span></li>
-  <li data-n="2"><b>Tab-videoen starter</b><span>Den beste tab-videoen spilles med en gang. Flere alternativer ligger ved siden av.</span></li>
+  <li data-n="2"><b>Velg gitar, rytme, lead eller bass</b><span>Den beste tab-videoen for delen du vil lære, starter med en gang. Flere alternativer ligger ved siden av.</span></li>
   <li data-n="3"><b>Øv i ditt tempo</b><span>Senk farten, loop det vanskelige partiet og la fartstreneren øke tempoet litt for hver runde.</span></li>
 </ol></section>
 
@@ -87,6 +87,10 @@ a{color:inherit}
 .shd img{width:84px;height:84px;border-radius:6px;object-fit:cover;flex:none;box-shadow:0 0 0 3px #111,0 0 0 5px #c9a46a}
 .shd h1{margin:0;font-size:clamp(40px,6vw,64px);line-height:.95;color:var(--cream)}
 .shd p{margin:4px 0 0;color:var(--mute)}
+.parts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.parts button{border-radius:24px;background:#2c2520;border:1px solid var(--line);color:var(--cream);padding:0 22px;font:24px/1 'Bebas Neue',Impact,sans-serif;letter-spacing:.04em;min-height:46px}
+.parts button:hover{border-color:#6b4a36}
+.parts button[aria-pressed=true]{background:var(--burst);color:#fff;border-color:#111;box-shadow:0 0 0 2px #c9a46a}
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
 @media(min-width:960px){.grid{grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)}}
 .stage{background:#0b0908;border-radius:16px;padding:10px;box-shadow:0 0 0 2px #3b322c,0 18px 40px rgba(0,0,0,.5)}
@@ -116,6 +120,7 @@ a{color:inherit}
 </style>
 <main class="wrap song" id="song" hidden>
   <div class="shd"><img id="cov" alt="" hidden><div><h1 id="ttl" class="disp"></h1><p id="art"></p></div></div>
+  <div class="parts" id="parts" role="group" aria-label="Hvilken del vil du lære?"><button data-p="guitar" aria-pressed="true">Gitar</button><button data-p="rhythm" aria-pressed="false">Rytme</button><button data-p="lead" aria-pressed="false">Lead</button><button data-p="bass" aria-pressed="false">Bass</button></div>
   <div class="grid">
     <div class="stage">
       <div class="vid" id="vid"><div id="ytEl"></div></div>
@@ -195,49 +200,57 @@ $('q').addEventListener('focus',()=>{if(sug.length)$('sug').hidden=false});
 
 /* ---------- Finn tab-videoer (åpne YouTube-speil, ingen nøkkel) ---------- */
 const SRC=[['inv','https://invidious.f5.si'],['piped','https://api.piped.private.coffee'],['inv','https://inv.nadeko.net'],['piped','https://pipedapi.kavin.rocks'],['inv','https://invidious.nerdvpn.de'],['inv','https://yewtu.be'],['piped','https://pipedapi.adminforge.de'],['inv','https://iv.melmac.space']];
-function one([k,base],q){const c=new AbortController();setTimeout(()=>c.abort(),7000);
-  const u=k==='inv'?`${base}/api/v1/search?type=video&q=${encodeURIComponent(q)}`:`${base}/search?filter=videos&q=${encodeURIComponent(q)}`;
-  return fetch(u,{signal:c.signal}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
-    const list=(k==='inv'?j:j.items||[]).map(x=>k==='inv'?{id:x.videoId,title:x.title,by:x.author,len:x.lengthSeconds}:{id:(x.url||'').split('v=')[1],title:x.title,by:x.uploaderName,len:x.duration}).filter(x=>x.id&&x.id.length===11&&x.title);
-    if(!list.length)throw 0;return list})}
-/* Favorittkanaler: første treff i lista prioriteres mest */
-const PREF=[
-  {artist:/dire straits/,channels:['jose churruca','mr tabs']},
-  {artist:/.*/,channels:['mr tabs']}];
-const prefFor=a=>(PREF.find(p=>p.artist.test(norm(a)))||{channels:[]}).channels;
+const INV=SRC.filter(s=>s[0]==='inv').map(s=>s[1]);
+const mapInv=x=>({id:x.videoId,title:x.title,by:x.author,cid:x.authorId,len:x.lengthSeconds});
+const mapPiped=x=>({id:(x.url||'').split('v=')[1],title:x.title,by:x.uploaderName,cid:(x.uploaderUrl||'').split('/channel/')[1],len:x.duration});
+function get(u,map,key){const c=new AbortController();setTimeout(()=>c.abort(),7000);
+  return fetch(u,{signal:c.signal}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{const list=(key?j[key]||[]:j).filter(x=>!x.type||x.type==='video'||x.type==='stream').map(map).filter(x=>x.id&&x.id.length===11&&x.title);if(!list.length)throw 0;return list})}
+const one=([k,base],q)=>k==='inv'?get(`${base}/api/v1/search?type=video&q=${encodeURIComponent(q)}`,mapInv):get(`${base}/search?filter=videos&q=${encodeURIComponent(q)}`,mapPiped,'items');
 const anyOf=q=>Promise.any(SRC.map(s=>one(s,q)));
-async function findVideos(artist,title){const base=`${artist} ${title}`.trim(),pref=prefFor(artist),nt=norm(title),na=norm(artist);
-  const res=await Promise.allSettled([anyOf(base+' guitar tab'),...pref.map(c=>anyOf(base+' '+c))]);
-  const list=res.flatMap(r=>r.status==='fulfilled'?r.value:[]);if(!list.length)throw new Error('ingen');
-  const score=(v,i)=>{const t=norm(v.title),by=norm(v.by||''),pi=pref.findIndex(c=>by.includes(c));
-    return(/\btabs?\b/.test(t)?4:0)+(/lesson|tutorial|leksjon/.test(t)?1:0)+(nt&&t.includes(nt)?4:0)+(na&&t.includes(na)?1:0)
-      +(pi>=0&&(!nt||t.includes(nt))?30-pi*10:0)-(/backing track|no vocals/.test(t)?5:0)-(/\blive\b|alchemy/.test(t)&&!/live/.test(nt)?2:0)
-      -(/shorts|reaction|reacts|karaoke/.test(t)?6:0)-(v.len&&(v.len<45||v.len>1800)?4:0)-i*.01};
-  const seen=new Set();return list.filter(v=>!seen.has(v.id)&&seen.add(v.id)).map((v,i)=>({...v,s:score(v,i)})).sort((x,y)=>y.s-x.s).slice(0,10)}
+const inChannel=(cid,q)=>Promise.any(INV.map(b=>get(`${b}/api/v1/channels/${cid}/search?q=${encodeURIComponent(q)}`,mapInv)));
 
-/* ---------- Valg av låt ---------- */
-let cands=[],ci=0,recent=store.get('tablocked.recent',[]);
-async function choose(x,savedId){song=x;sug=[];renderSug();$('q').value=(x.artist?x.artist+' – ':'')+x.title;$('q').blur();
-  $('song').hidden=false;$('intro').hidden=true;$('ttl').textContent=x.title;$('art').textContent=[x.artist,x.album,x.year].filter(Boolean).join(' · ');
-  $('cov').hidden=!x.art;if(x.art)$('cov').src=x.art;
-  const qq=encodeURIComponent((x.artist+' '+x.title).trim());
-  $('more').innerHTML=`<a href="https://www.youtube.com/results?search_query=${qq}+guitar+tab" target="_blank" rel="noopener">Flere på YouTube</a><a href="https://www.songsterr.com/?pattern=${qq}" target="_blank" rel="noopener">Songsterr</a><a href="https://www.ultimate-guitar.com/search.php?search_type=title&value=${qq}" target="_blank" rel="noopener">Ultimate Guitar</a>`;
-  cands=[];ci=0;$('alts').innerHTML='';resetAB();
+/* Favorittkanaler. Første kanal i lista prioriteres mest. */
+const CH={churruca:{id:'UCez-FDNAPcuSdTCCjDNKnTA',name:'Jose Churruca'},mrtabs:{id:'UC_cm0YPagB8p2nXd8Z8Y_TA',name:'Mr. Tabs'},songtut:{id:'UC7JDBtn6HMx7DHfd3mNRc6A',name:'SongTutorial'},coversol:{id:'UCUXTxsU23H02fewbRzHXBgQ',name:'CoverSolutions'}};
+const PREF=[{artist:/dire straits/,guitar:['churruca','mrtabs','songtut']},{artist:/.*/,guitar:['mrtabs','songtut']}];
+const prefFor=(a,p)=>p==='bass'?['coversol']:(PREF.find(x=>x.artist.test(norm(a)))||{guitar:[]}).guitar;
+const PARTS={guitar:{q:'guitar tab'},rhythm:{q:'rhythm guitar tab',want:/rhythm|chords?|strumming|rytme|komp/,wn:'rytmegitar'},lead:{q:'lead guitar solo tab',want:/\blead\b|\bsolos?\b|\blicks?\b|melody/,wn:'leadgitar'},bass:{q:'bass cover tab',want:/\bbass\b/,wn:'bass'}};
+async function findVideos(artist,title,p){const base=`${artist} ${title}`.trim(),P=PARTS[p],pref=prefFor(artist,p),ids=pref.map(k=>CH[k].id),nt=norm(title),na=norm(artist);
+  const jobs=[anyOf(base+' '+P.q),...pref.map(k=>inChannel(CH[k].id,title).then(l=>l.map(v=>({...v,cid:v.cid||CH[k].id,by:v.by||CH[k].name}))))];
+  if(p==='rhythm'||p==='lead')jobs.push(anyOf(base+' guitar tab'));
+  const res=await Promise.allSettled(jobs),list=res.flatMap(r=>r.status==='fulfilled'?r.value:[]);if(!list.length)throw new Error('ingen');
+  const score=(v,i)=>{const t=norm(v.title),pi=ids.indexOf(v.cid),has=!nt||t.includes(nt),bass=/\bbass\b/.test(t);
+    let s=(/\btabs?\b/.test(t)?4:0)+(/lesson|tutorial|leksjon/.test(t)?1:0)+(has?4:-8)+(na&&t.includes(na)?1:0)+(pi>=0&&has?30-pi*8:0)
+      -(/backing track|no vocals/.test(t)?5:0)-(/\blive\b|alchemy/.test(t)&&!/live/.test(nt)?2:0)-(/shorts|reaction|reacts|karaoke/.test(t)?6:0)-(v.len&&(v.len<45||v.len>1800)?4:0)-i*.01;
+    if(p==='bass')s+=bass?20:-40;else{s-=bass?25:0;if(P.want&&P.want.test(t))s+=40;if(p==='rhythm'&&/\bsolo\b/.test(t)&&!P.want.test(t))s-=6;if(p==='lead'&&/rhythm|chords|strumming/.test(t)&&!P.want.test(t))s-=6}
+    return s};
+  const seen=new Set();return list.filter(v=>!seen.has(v.id)&&seen.add(v.id)).map((v,i)=>({...v,s:score(v,i),fit:!P.want||P.want.test(norm(v.title)),fav:ids.includes(v.cid)})).sort((x,y)=>y.s-x.s).slice(0,10)}
+
+/* ---------- Valg av låt og del ---------- */
+let cands=[],ci=0,recent=store.get('tablocked.recent',[]),part='guitar';const cache={};
+function partsUI(){document.querySelectorAll('#parts button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===part))}
+$('parts').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.dataset.p===part)return;part=b.dataset.p;partsUI();if(song&&song.title!=='Egen video')loadPart()});
+function choose(x,savedId){song=x;sug=[];renderSug();$('q').value=(x.artist?x.artist+' – ':'')+x.title;$('q').blur();
+  $('song').hidden=false;$('intro').hidden=true;$('parts').hidden=false;$('ttl').textContent=x.title;$('art').textContent=[x.artist,x.album,x.year].filter(Boolean).join(' · ');
+  $('cov').hidden=!x.art;if(x.art)$('cov').src=x.art;partsUI();
+  $('song').scrollIntoView({behavior:'smooth',block:'start'});loadPart(savedId)}
+async function loadPart(savedId){const x=song,p=part,key=norm(x.artist+' '+x.title)+'|'+p,qq=encodeURIComponent((x.artist+' '+x.title).trim());
+  $('more').innerHTML=`<a href="https://www.youtube.com/results?search_query=${qq}+${encodeURIComponent(PARTS[p].q)}" target="_blank" rel="noopener">Flere på YouTube</a><a href="https://www.songsterr.com/?pattern=${qq}" target="_blank" rel="noopener">Songsterr</a><a href="https://www.ultimate-guitar.com/search.php?search_type=title&value=${qq}" target="_blank" rel="noopener">Ultimate Guitar</a>`;
+  cands=[];ci=0;$('alts').innerHTML='';resetAB();msg('');
   if(savedId){cands=[{id:savedId,title:x.vtitle||'',by:x.vby||''}];playIdx(0)}
-  else{$('vt').textContent='';showWait('Finner en tab-video …')}
-  $('song').scrollIntoView({behavior:'smooth',block:'start'});
-  try{const list=await findVideos(x.artist,x.title);if(song!==x)return;
-    if(savedId){const rest=list.filter(v=>v.id!==savedId);cands=[cands[0],...rest];if(!cands[0].title){const m=list.find(v=>v.id===savedId);if(m)cands[0]=m}renderAlts();showVT()}
-    else{cands=list;playIdx(0)}}
-  catch{if(song!==x)return;if(!savedId){showWait('');$('vid').innerHTML='<div style="padding:20px">Fant ikke videoer akkurat nå. Bruk «Flere på YouTube» og lim inn lenka her til høyre.</div>';ytReady=false;yt=null}msg('Videosøket er utilgjengelig akkurat nå. Prøv igjen om litt, eller lim inn en lenke selv.')}}
+  else{$('vt').textContent='';showWait(p==='bass'?'Finner en basstab-video …':'Finner en tab-video …')}
+  try{const list=cache[key]||(cache[key]=await findVideos(x.artist,x.title,p));if(song!==x||part!==p)return;
+    if(savedId){const rest=list.filter(v=>v.id!==savedId),m=list.find(v=>v.id===savedId);cands=[m||cands[0],...rest];renderAlts();showVT()}
+    else{cands=list;playIdx(0)}
+    if(p!=='guitar'&&!list[0]?.fit)msg(`Fant ingen egen ${PARTS[p].wn}-video for denne låta. Viser den beste tab-videoen i stedet.`)}
+  catch{delete cache[key];if(song!==x||part!==p)return;if(!savedId){$('vid').innerHTML='<div style="padding:20px">Fant ikke videoer akkurat nå. Bruk «Flere på YouTube» og lim inn lenka her til høyre.</div>';ytReady=false;yt=null}msg('Videosøket er utilgjengelig akkurat nå. Prøv igjen om litt, eller lim inn en lenke selv.')}}
 function showWait(t){if(!t)return;$('vid').innerHTML=`<div><div class="eq"><i></i><i></i><i></i><i></i><i></i></div>${esc(t)}</div>`;yt=null;ytReady=false}
-function renderAlts(){const pf=prefFor(song?.artist||'');$('alts').innerHTML=cands.map((v,i)=>`<li><button data-i="${i}" aria-current="${i===ci}"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span>${pf.some(c=>norm(v.by||'').includes(c))?'<i class="fav">Favoritt</i>':''}<b>${esc(v.title||'Video')}</b><small>${esc(v.by||'')}${v.len?' · '+fmt(v.len):''}</small></span></button></li>`).join('')}
+function renderAlts(){const pf=prefFor(song?.artist||'',part).map(k=>CH[k].id);$('alts').innerHTML=cands.map((v,i)=>`<li><button data-i="${i}" aria-current="${i===ci}"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span>${v.fav||pf.includes(v.cid)?'<i class="fav">Favoritt</i>':''}<b>${esc(v.title||'Video')}</b><small>${esc(v.by||'')}${v.len?' · '+fmt(v.len):''}</small></span></button></li>`).join('')}
 $('alts').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)playIdx(+b.dataset.i)});
 function showVT(){const v=cands[ci];$('vt').innerHTML=v?`${esc(v.title||'')}<small>${esc(v.by||'')} · <a href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener">Åpne på YouTube</a></small>`:''}
 function playIdx(i){ci=i;const v=cands[i];if(!v)return;renderAlts();showVT();msg('');resetAB();load(v.id);
-  if(song){recent=[{...song,vid:v.id,vtitle:v.title,vby:v.by},...recent.filter(r=>norm(r.artist+r.title)!==norm(song.artist+song.title))].slice(0,8);store.set('tablocked.recent',recent);chips()}}
+  if(song){recent=[{...song,vid:v.id,vtitle:v.title,vby:v.by,part},...recent.filter(r=>norm(r.artist+r.title)!==norm(song.artist+song.title))].slice(0,8);store.set('tablocked.recent',recent);chips()}}
 function playOwn(u){const id=ytId(u);if(!id)return msg('Fant ingen YouTube-video i lenka.');
-  if(!song){song={artist:'',title:'Egen video',album:'',year:'',art:''};$('song').hidden=false;$('intro').hidden=true;$('ttl').textContent='Egen video';$('art').textContent='';$('cov').hidden=true;$('more').innerHTML=''}
+  if(!song){song={artist:'',title:'Egen video',album:'',year:'',art:''};$('song').hidden=false;$('intro').hidden=true;$('parts').hidden=true;$('ttl').textContent='Egen video';$('art').textContent='';$('cov').hidden=true;$('more').innerHTML=''}
   cands=[{id,title:'',by:''},...cands.filter(v=>v.id!==id)];playIdx(0);$('own').value='';$('song').scrollIntoView({behavior:'smooth',block:'start'})}
 $('ownGo').onclick=()=>playOwn($('own').value.trim());$('own').addEventListener('keydown',e=>{if(e.key==='Enter')playOwn($('own').value.trim())});
 addEventListener('paste',e=>{if(e.target.closest?.('input,textarea'))return;const t=(e.clipboardData?.getData('text')||'').trim();if(ytId(t)&&/you|^[\w-]{11}$/.test(t)){e.preventDefault();playOwn(t)}});
@@ -278,7 +291,7 @@ const EX=['Sultans of Swing','Wonderwall','Smoke on the Water','Nothing Else Mat
 function chips(){const r=recent.slice(0,6);
   $('chips').innerHTML=r.length?'<span>Nylig øvd:</span>'+r.map((x,i)=>`<button data-r="${i}">${esc(x.title)}</button>`).join(''):'<span>Prøv:</span>'+EX.map(t=>`<button data-x="${esc(t)}">${esc(t)}</button>`).join('')}
 $('chips').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.r!=null){const x=recent[+b.dataset.r];return choose(x,x.vid)}
+  if(b.dataset.r!=null){const x=recent[+b.dataset.r];part=x.part||'guitar';return choose(x,x.vid)}
   const r=await searchSongs(b.dataset.x);if(r?.length)choose(r[0])});
 chips();
 
