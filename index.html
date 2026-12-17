@@ -67,6 +67,20 @@ a{color:inherit}
 </section>
 
 <style>
+.intro{padding:34px 0 10px}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.steps li{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 18px 70px;position:relative;min-height:96px}
+.steps li::before{content:attr(data-n);position:absolute;left:16px;top:16px;width:40px;height:46px;display:grid;place-items:center;font:28px/1 'Bebas Neue',Impact,sans-serif;color:#fff;background:var(--burst);clip-path:path('M20 45C11 37 1 27 1 15 1 6 9 1 20 1s19 5 19 14c0 12-10 22-19 30z')}
+.steps b{display:block;font:30px/1 'Bebas Neue',Impact,sans-serif;color:var(--cream);margin-bottom:4px;letter-spacing:.02em}
+.steps span{color:var(--mute);font-size:15px}
+</style>
+<section class="wrap intro" id="intro"><ol class="steps">
+  <li data-n="1"><b>Skriv inn låta</b><span>Velg blant forslagene, så kjenner Tablocked igjen artist og låt.</span></li>
+  <li data-n="2"><b>Tab-videoen starter</b><span>Den beste tab-videoen spilles med en gang. Flere alternativer ligger ved siden av.</span></li>
+  <li data-n="3"><b>Øv i ditt tempo</b><span>Senk farten, loop det vanskelige partiet og la fartstreneren øke tempoet litt for hver runde.</span></li>
+</ol></section>
+
+<style>
 .song{padding-top:28px}
 @media(max-width:600px){.top small{display:none}.spd button{display:none}.bar .wrap{gap:8px}}
 .shd{display:flex;gap:16px;align-items:center;margin-bottom:18px}
@@ -204,7 +218,7 @@ async function findVideos(artist,title){const base=`${artist} ${title}`.trim(),p
 /* ---------- Valg av låt ---------- */
 let cands=[],ci=0,recent=store.get('tablocked.recent',[]);
 async function choose(x,savedId){song=x;sug=[];renderSug();$('q').value=(x.artist?x.artist+' – ':'')+x.title;$('q').blur();
-  $('song').hidden=false;$('ttl').textContent=x.title;$('art').textContent=[x.artist,x.album,x.year].filter(Boolean).join(' · ');
+  $('song').hidden=false;$('intro').hidden=true;$('ttl').textContent=x.title;$('art').textContent=[x.artist,x.album,x.year].filter(Boolean).join(' · ');
   $('cov').hidden=!x.art;if(x.art)$('cov').src=x.art;
   const qq=encodeURIComponent((x.artist+' '+x.title).trim());
   $('more').innerHTML=`<a href="https://www.youtube.com/results?search_query=${qq}+guitar+tab" target="_blank" rel="noopener">Flere på YouTube</a><a href="https://www.songsterr.com/?pattern=${qq}" target="_blank" rel="noopener">Songsterr</a><a href="https://www.ultimate-guitar.com/search.php?search_type=title&value=${qq}" target="_blank" rel="noopener">Ultimate Guitar</a>`;
@@ -223,7 +237,7 @@ function showVT(){const v=cands[ci];$('vt').innerHTML=v?`${esc(v.title||'')}<sma
 function playIdx(i){ci=i;const v=cands[i];if(!v)return;renderAlts();showVT();msg('');resetAB();load(v.id);
   if(song){recent=[{...song,vid:v.id,vtitle:v.title,vby:v.by},...recent.filter(r=>norm(r.artist+r.title)!==norm(song.artist+song.title))].slice(0,8);store.set('tablocked.recent',recent);chips()}}
 function playOwn(u){const id=ytId(u);if(!id)return msg('Fant ingen YouTube-video i lenka.');
-  if(!song){song={artist:'',title:'Egen video',album:'',year:'',art:''};$('song').hidden=false;$('ttl').textContent='Egen video';$('art').textContent='';$('cov').hidden=true;$('more').innerHTML=''}
+  if(!song){song={artist:'',title:'Egen video',album:'',year:'',art:''};$('song').hidden=false;$('intro').hidden=true;$('ttl').textContent='Egen video';$('art').textContent='';$('cov').hidden=true;$('more').innerHTML=''}
   cands=[{id,title:'',by:''},...cands.filter(v=>v.id!==id)];playIdx(0);$('own').value='';$('song').scrollIntoView({behavior:'smooth',block:'start'})}
 $('ownGo').onclick=()=>playOwn($('own').value.trim());$('own').addEventListener('keydown',e=>{if(e.key==='Enter')playOwn($('own').value.trim())});
 addEventListener('paste',e=>{if(e.target.closest?.('input,textarea'))return;const t=(e.clipboardData?.getData('text')||'').trim();if(ytId(t)&&/you|^[\w-]{11}$/.test(t)){e.preventDefault();playOwn(t)}});
@@ -275,7 +289,7 @@ function drawBoard(){const w=bd.clientWidth,h=bd.clientHeight;if(!w)return;let g
   xs.forEach(x=>{g+=`<rect x="${x-2}" y="0" width="4" height="${h}" fill="url(#fr)"/>`});
   const mid=h/2,dot=(cx,cy)=>`<circle cx="${cx}" cy="${cy}" r="9" fill="url(#pr)" opacity=".85"/>`;
   [2,4,6,8].forEach(k=>{if(xs[k]!=null&&xs[k+1]!=null){const cx=(xs[k]+xs[k+1])/2;g+=k===8?dot(cx,mid-h*.22)+dot(cx,mid+h*.22):dot(cx,mid)}});
-  for(let s=0;s<6;s++){const y=h*.12+s*(h*.76/5),sw=1+s*.55;g+=`<rect x="0" y="${y-sw/2}" width="${w}" height="${sw}" fill="url(#st)" opacity=".75"/>`}
+  for(let s=0;s<6;s++){const y=h*.12+s*(h*.76/5),sw=1+s*.55;g+=`<rect x="0" y="${y-sw/2}" width="${w}" height="${sw}" fill="url(#st)" opacity=".9"/>`}
   bd.innerHTML=`<defs><linearGradient id="fr" x1="0" x2="1"><stop offset="0" stop-color="#6d6a66"/><stop offset=".5" stop-color="#e7e3da"/><stop offset="1" stop-color="#57534e"/></linearGradient>
    <linearGradient id="st" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e8"/><stop offset="1" stop-color="#8b8170"/></linearGradient>
    <radialGradient id="pr"><stop offset="0" stop-color="#fffaf0"/><stop offset=".6" stop-color="#e6dccb"/><stop offset="1" stop-color="#b9ad99"/></radialGradient>
