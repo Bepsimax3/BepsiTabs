@@ -94,7 +94,7 @@ a{color:inherit}
 <section class="wrap intro" id="intro"><ol class="steps">
   <li data-n="1"><b>Skriv inn låta</b><span>Velg blant forslagene, så kjenner BepsiTabs igjen artist og låt.</span></li>
   <li data-n="2"><b>Velg gitar, rytme, lead eller bass</b><span>Den beste tab-videoen for delen du vil lære, starter med en gang. Flere alternativer ligger ved siden av.</span></li>
-  <li data-n="3"><b>Øv i ditt tempo</b><span>Senk farten, loop det vanskelige partiet og spill med metronomen i låtas eget tempo.</span></li>
+  <li data-n="3"><b>Øv i ditt tempo</b><span>Senk farten, loop det vanskelige partiet, eller øv til metronomen alene i låtas tempo.</span></li>
 </ol></section>
 
 <style>
@@ -181,8 +181,10 @@ a{color:inherit}
   <div class="mp" id="mp" hidden>
     <span class="mdot" id="mDot" aria-hidden="true"></span>
     <label class="disp" for="mBpm">BPM</label><input id="mBpm" type="number" min="30" max="300" step="0.5" inputmode="decimal" aria-label="Tempo i slag per minutt">
+    <button id="mMinus" aria-label="5 BPM saktere">−5</button><button id="mPlus" aria-label="5 BPM raskere">+5</button>
     <button id="mHalf" title="Halver tempoet">÷2</button><button id="mDouble" title="Doble tempoet">×2</button>
-    <button id="mTap" class="mtap" title="Trykk på hvert slag mens låta spiller (T)">Tap på slaget</button>
+    <button id="mSig" title="Slag per takt">4/4</button>
+    <button id="mTap" class="mtap" title="Trykk i takt for å sette tempoet (T)">Tap tempo</button>
     <span class="msrc" id="mSrc"></span>
   </div>
   <button class="ic" id="back" aria-label="5 sekunder tilbake">−5s</button>
@@ -197,7 +199,7 @@ a{color:inherit}
   </div>
   <div class="tg">
     <button id="loop" aria-pressed="false">Loop: sett A</button>
-    <button id="metro" aria-pressed="false" title="Metronom i låtas tempo (M)">Metronom</button>
+    <button id="metro" aria-pressed="false" title="Slå metronomen av og på (M)">Metronom</button>
   </div>
 </div></div>
 
@@ -308,7 +310,7 @@ function abLabel(){const b=$('loop');b.setAttribute('aria-pressed',!!ab);b.textC
 function abClick(){if(!ready())return;const t=yt.getCurrentTime();if(!ab)ab=[t];else if(ab.length<2){if(t>ab[0]+.3){ab.push(t);seek(ab[0])}else ab=[t]}else ab=null;abLabel()}
 let lastP=null;
 function frame(){requestAnimationFrame(frame);if(!ready())return;const t=yt.getCurrentTime(),d=yt.getDuration();
-  if(ab?.length===2&&playing()&&t>=ab[1]){seek(ab[0]);mNext=null}metroTick();
+  if(ab?.length===2&&playing()&&t>=ab[1])seek(ab[0]);
   $('tm').textContent=fmt(t)+(d?' / '+fmt(d):'');const p=playing();if(p!==lastP){lastP=p;$('pIc').innerHTML=p?'<rect x="5" y="3" width="4" height="16"/><rect x="13" y="3" width="4" height="16"/>':'<path d="M6 3l14 8-14 8z"/>';$('play').setAttribute('aria-label',p?'Pause':'Spill av')}}
 requestAnimationFrame(frame);
 $('play').onclick=toggle;$('back').onclick=()=>ready()&&seek(yt.getCurrentTime()-5);$('fwd').onclick=()=>ready()&&seek(yt.getCurrentTime()+5);
@@ -316,10 +318,10 @@ $('spd').oninput=e=>setRate(+e.target.value/100);document.querySelectorAll('.spd
 $('loop').onclick=abClick;
 addEventListener('keydown',e=>{if(e.target.closest('input'))return;
   if(e.code==='Space'){e.preventDefault();toggle()}else if(e.key==='ArrowRight'){e.preventDefault();ready()&&seek(yt.getCurrentTime()+5)}else if(e.key==='ArrowLeft'){e.preventDefault();ready()&&seek(yt.getCurrentTime()-5)}
-  else if(e.key==='l'||e.key==='L')abClick();else if(e.key==='m'||e.key==='M')metroToggle();else if((e.key==='t'||e.key==='T')&&mOn)metroTap();else if(e.key==='+'||e.key==='=')setRate(rate+.05);else if(e.key==='-')setRate(rate-.05);else if(e.key==='/'){e.preventDefault();$('q').focus()}});
+  else if(e.key==='l'||e.key==='L')abClick();else if(e.key==='m'||e.key==='M')metroToggle();else if(e.key==='t'||e.key==='T')metroTap();else if(e.key==='+'||e.key==='=')setRate(rate+.05);else if(e.key==='-')setRate(rate-.05);else if(e.key==='/'){e.preventDefault();$('q').focus()}});
 
-/* ---------- Metronom i låtas tempo ---------- */
-let ac=null,mOn=false,mBpm=0,mOff=0,mNext=null,mLastT=0,lt=-1,lw=0,taps=[];const bpmCache={};
+/* ---------- Metronom (går for seg selv, uavhengig av videoen) ---------- */
+let ac=null,mOn=false,mBpm=100,mSig=4,mT=0,mBeat=0,mTimer=null,taps=[];const bpmCache={};
 function jsonp(url){return new Promise((res,rej)=>{const cb='dz'+Math.random().toString(36).slice(2),sc=document.createElement('script'),to=setTimeout(()=>{c();rej()},8000);
   function c(){clearTimeout(to);delete window[cb];sc.remove()}window[cb]=d=>{c();res(d)};sc.src=url+(url.includes('?')?'&':'?')+'output=jsonp&callback='+cb;sc.onerror=()=>{c();rej()};document.head.append(sc)})}
 async function getBpm(artist,title){const nt=norm(title),live=/live/.test(nt);
@@ -327,28 +329,24 @@ async function getBpm(artist,title){const nt=norm(title),live=/live/.test(nt);
   if(!r.data?.length)r=await jsonp('https://api.deezer.com/search?limit=6&q='+encodeURIComponent(artist+' '+title)).catch(()=>({}));
   const items=(r.data||[]).filter(x=>norm(x.title).includes(nt)&&(live||!/\blive\b/.test(norm(x.title))));
   for(const it of items.slice(0,4)){const d=await jsonp('https://api.deezer.com/track/'+it.id).catch(()=>({}));if(d.bpm>0)return Math.round(d.bpm*2)/2}return 0}
-function metroInfo(t){$('mSrc').textContent=t}
-function setBpm(b){mBpm=Math.max(0,Math.round(b*2)/2);$('mBpm').value=mBpm||'';mNext=null}
-async function metroForSong(){if(!song||song.title==='Egen video'){setBpm(0);mOff=0;return metroInfo('Ukjent tempo. Trykk «Tap på slaget» i takt med musikken.')}
-  const key=norm(song.artist+' '+song.title),x=song;mOff=0;
-  if(bpmCache[key]==null){setBpm(0);metroInfo('Henter tempoet til låta …');bpmCache[key]=await getBpm(x.artist,x.title).catch(()=>0)}
-  if(song!==x)return;setBpm(bpmCache[key]);
-  metroInfo(mBpm?`Tempo fra Deezer: ${mBpm} BPM. Trykk «Tap på slaget» på ener-slaget, så treffer klikkene takten i videoen.`:'Fant ikke tempoet. Trykk «Tap på slaget» 4–8 ganger i takt med musikken.')}
-function metroToggle(){mOn=!mOn;$('metro').setAttribute('aria-pressed',mOn);$('mp').hidden=!mOn;mNext=null;
-  if(mOn){if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();if(!mBpm)metroForSong()}}
+const metroInfo=t=>$('mSrc').textContent=t;
+function setBpm(b){mBpm=Math.max(30,Math.min(300,Math.round(b*2)/2||100));$('mBpm').value=mBpm}
+async function metroForSong(){if(!song||song.title==='Egen video')return metroInfo('Skriv inn tempoet, eller bruk «Tap tempo».');
+  const key=norm(song.artist+' '+song.title),x=song;
+  if(bpmCache[key]==null){metroInfo('Henter tempoet til låta …');bpmCache[key]=await getBpm(x.artist,x.title).catch(()=>0)}
+  if(song!==x)return;if(bpmCache[key])setBpm(bpmCache[key]);
+  metroInfo(bpmCache[key]?`Låtas tempo: ${bpmCache[key]} BPM (fra Deezer). Senk det for å øve sakte.`:'Fant ikke tempoet til låta. Skriv det inn, eller bruk «Tap tempo».')}
 function click(when,acc){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=acc?1760:1180;g.gain.setValueAtTime(acc?.6:.4,when);g.gain.exponentialRampToValueAtTime(.001,when+.05);o.connect(g).connect(ac.destination);o.start(when);o.stop(when+.06);
-  const ms=Math.max(0,(when-ac.currentTime)*1000);setTimeout(()=>{const d=$('mDot');d.className='mdot '+(acc?'acc':'on');setTimeout(()=>d.className='mdot',90)},ms)}
-function vtime(){const t=yt.getCurrentTime(),n=performance.now();if(t!==lt){lt=t;lw=n;return t}return playing()?lt+(n-lw)/1000*rate:t}
-function metroTick(){if(!mOn||!mBpm||!ac||!playing()){mNext=null;return}const t=vtime(),bl=60/mBpm;
-  if(mNext==null||t<mLastT-.05||t>mLastT+1)mNext=Math.ceil((t-mOff)/bl-1e-6);mLastT=t;
-  for(let i=0;i<8;i++){const bt=mOff+mNext*bl,dt=(bt-t)/rate;if(dt>.12)break;if(dt>-.03)click(ac.currentTime+Math.max(0,dt),((mNext%4)+4)%4===0);mNext++}}
-function metroTap(){if(!ready())return;const t=vtime();mOff=t;mNext=null;
-  if(taps.length&&t-taps[taps.length-1]>2.5||taps.length&&t<taps[taps.length-1])taps=[];taps.push(t);taps=taps.slice(-8);
-  if(taps.length>=4){const iv=(taps[taps.length-1]-taps[0])/(taps.length-1);if(iv>.2&&iv<2){setBpm(60/iv);mOff=t;metroInfo(`Tempo fra tapping: ${mBpm} BPM. Synket til slaget du trykket på.`)}}
-  else metroInfo(playing()?(mBpm?'Synket! Klikket følger nå slaget du trykket på. Trykk videre for å måle tempoet på nytt.':`Fortsett å trykke i takt (${4-taps.length} til) …`):'Start videoen først, og trykk på slaget i takt med musikken.')}
+  setTimeout(()=>{const d=$('mDot');d.className='mdot '+(acc?'acc':'on');setTimeout(()=>d.className='mdot',90)},Math.max(0,(when-ac.currentTime)*1000))}
+function mPump(){while(mT<ac.currentTime+.15){click(mT,mSig>1&&mBeat%mSig===0);mT+=60/mBpm;mBeat++}}
+function metroToggle(){mOn=!mOn;$('metro').setAttribute('aria-pressed',mOn);$('mp').hidden=!mOn;clearInterval(mTimer);mTimer=null;
+  if(mOn){if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();mBeat=0;mT=ac.currentTime+.08;mTimer=setInterval(mPump,25);mPump();if(!$('mSrc').textContent)metroForSong()}}
+function metroTap(){const n=performance.now()/1000;if(taps.length&&n-taps[taps.length-1]>2.5)taps=[];taps.push(n);taps=taps.slice(-8);
+  if(taps.length>=3){setBpm(60/((taps[taps.length-1]-taps[0])/(taps.length-1)));metroInfo(`Tempo fra tapping: ${mBpm} BPM.`);if(mOn){mBeat=0;mT=ac.currentTime+60/mBpm}}else metroInfo(`Fortsett å trykke i takt (${3-taps.length} til) …`)}
 $('metro').onclick=metroToggle;$('mTap').onclick=metroTap;
-$('mHalf').onclick=()=>mBpm&&setBpm(mBpm/2);$('mDouble').onclick=()=>mBpm&&setBpm(mBpm*2);
-$('mBpm').addEventListener('change',e=>setBpm(+e.target.value||0));
+$('mMinus').onclick=()=>setBpm(mBpm-5);$('mPlus').onclick=()=>setBpm(mBpm+5);$('mHalf').onclick=()=>setBpm(mBpm/2);$('mDouble').onclick=()=>setBpm(mBpm*2);
+$('mSig').onclick=()=>{mSig=mSig===4?3:mSig===3?2:mSig===2?1:4;$('mSig').textContent=mSig===1?'Ingen aksent':mSig+'/4';mBeat=0};
+$('mBpm').addEventListener('change',e=>setBpm(+e.target.value));setBpm(100);
 
 /* ---------- Forslag og nylig øvd ---------- */
 const EX=['Sultans of Swing','Wonderwall','Smoke on the Water','Nothing Else Matters','Seven Nation Army'];
