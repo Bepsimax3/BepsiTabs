@@ -29,6 +29,15 @@ a{color:inherit}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-size:30px;line-height:1;color:var(--cream)}
 .logo svg{flex:none}
 .top small{margin-left:auto;color:var(--mute);font-size:14px}
+.adb{background:transparent;border:1px solid #6b4a36;color:var(--cream);border-radius:22px;font-size:14px;min-height:38px}
+.adb:hover,.adb[aria-expanded=true]{border-color:#f2b13b;color:#f2b13b}
+.adp{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin:10px 0 14px;padding:16px 18px;border-radius:14px;background:var(--panel);border:1px solid #6b4a36}
+.adp>div:first-child{flex:1 1 380px}.adp b{font-size:28px;line-height:1;color:var(--cream)}
+.adp p{margin:6px 0 0;color:var(--mute);font-size:15px;max-width:68ch}.adp strong{color:var(--cream)}
+.ada{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.adgo{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:23px;background:var(--burst);color:#fff;font-weight:700;text-decoration:none;border:2px solid #111}
+.ada span a{color:var(--mute);font-size:14px;margin-right:10px}
+.ada button{background:#2c2520;border-radius:22px}
 .hero{position:relative;z-index:7;background:linear-gradient(180deg,#24140d,var(--wood) 30%,var(--wood2) 70%,#21120c);padding:44px 0 46px;border-bottom:8px solid #e8dcc0;box-shadow:inset 0 -8px 0 #b8a988}
 .board{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
 .hero .wrap{position:relative}
@@ -52,7 +61,15 @@ a{color:inherit}
 <header class="top"><div class="wrap">
   <a class="logo disp" href="./"><svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><path d="M15 33C8 26 1 17 1 9 1 4 7 1 15 1s14 3 14 8c0 8-7 17-14 24z" fill="url(#pk)" stroke="#111" stroke-width="1.5"/><defs><radialGradient id="pk" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#f2b13b"/><stop offset=".5" stop-color="#e2482d"/><stop offset="1" stop-color="#5a1a0e"/></radialGradient></defs></svg>BepsiTabs</a>
   <small>Finn tabs. Senk farten. Spill med.</small>
-</div></header>
+  <button id="adBtn" class="adb" aria-expanded="false" aria-controls="adPanel">Slipp reklame</button>
+</div>
+<div class="wrap"><div class="adp" id="adPanel" hidden>
+  <div><b class="disp">Spill uten reklame</b>
+  <p>Last ned <strong>uBlock Origin</strong>, en gratis adblocker med åpen kildekode. Den legges til i nettleseren din og fjerner reklame i YouTube-videoene her og på andre nettsider.</p>
+  <p class="adn" id="adNote"></p></div>
+  <div class="ada"><a id="adMain" class="adgo" target="_blank" rel="noopener"></a><span id="adOther"></span><button id="adClose" aria-label="Lukk">Lukk</button></div>
+</div></div>
+</header>
 <section class="hero">
   <svg class="board" id="board" aria-hidden="true"></svg>
   <div class="wrap">
@@ -82,7 +99,7 @@ a{color:inherit}
 
 <style>
 .song{padding-top:28px}
-@media(max-width:600px){.top small{display:none}.spd button{display:none}.bar .wrap{gap:8px}}
+@media(max-width:600px){.top small{display:none}.adb{margin-left:auto}.spd button{display:none}.bar .wrap{gap:8px}}
 .shd{display:flex;gap:16px;align-items:center;margin-bottom:18px}
 .shd img{width:84px;height:84px;border-radius:6px;object-fit:cover;flex:none;box-shadow:0 0 0 3px #111,0 0 0 5px #c9a46a}
 .shd h1{margin:0;font-size:clamp(40px,6vw,64px);line-height:.95;color:var(--cream)}
@@ -294,6 +311,17 @@ $('chips').addEventListener('click',async e=>{const b=e.target.closest('button')
   if(b.dataset.r!=null){const x=recent[+b.dataset.r];part=x.part||'guitar';return choose(x,x.vid)}
   const r=await searchSongs(b.dataset.x);if(r?.length)choose(r[0])});
 chips();
+
+/* ---------- Adblocker (lenker til offisielle butikker) ---------- */
+{const ua=navigator.userAgent,mob=/Android|iPhone|iPad|Mobile/i.test(ua),ff=/Firefox\//.test(ua),saf=/Safari\//.test(ua)&&!/Chrome|Chromium|Edg\//.test(ua);
+ const L={chrome:['https://chromewebstore.google.com/detail/ublock-origin-lite/ddkjiahejlhfcafbddmgiahcphecmpfh','Last ned for Chrome / Edge'],
+   firefox:['https://addons.mozilla.org/firefox/addon/ublock-origin/','Last ned for Firefox'],
+   guide:['https://ublockorigin.com/','Andre nettlesere']};
+ const main=ff?L.firefox:saf?L.guide:L.chrome;$('adMain').href=main[0];$('adMain').textContent=saf?'Se veiledning for Safari':main[1];
+ $('adOther').innerHTML=[L.chrome,L.firefox,L.guide].filter(x=>x!==main).map(x=>`<a href="${x[0]}" target="_blank" rel="noopener">${x[1]}</a>`).join('');
+ $('adNote').textContent=(ff?'I Firefox får du den fullverdige uBlock Origin.':saf?'For Safari finnes uBlock Origin Lite i App Store. Veiledningen viser hvordan.':'I Chrome og Edge heter den uBlock Origin Lite, versjonen som virker i dagens Chrome.')+(mob?' Merk: på mobil støtter de fleste nettlesere ikke utvidelser. Åpne BepsiTabs på PC-en for å installere.':'')+' Trykk «Legg til», og last inn BepsiTabs på nytt etterpå.';
+ const tog=o=>{$('adPanel').hidden=!o;$('adBtn').setAttribute('aria-expanded',o)};
+ $('adBtn').onclick=()=>tog($('adPanel').hidden);$('adClose').onclick=()=>tog(false)}
 
 /* ---------- Gripebrett i toppen ---------- */
 const bd=$('board');
