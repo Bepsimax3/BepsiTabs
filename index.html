@@ -29,7 +29,7 @@ a{color:inherit}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-size:30px;line-height:1;color:var(--cream)}
 .logo svg{flex:none}
 .top small{margin-left:auto;color:var(--mute);font-size:14px}
-.adb{background:transparent;border:1px solid #6b4a36;color:var(--cream);border-radius:22px;font-size:14px;min-height:38px}
+.adb{text-align:center;line-height:1.2;padding:6px 16px;max-width:400px;background:transparent;border:1px solid #6b4a36;color:var(--cream);border-radius:22px;font-size:14px;min-height:38px}
 .adb:hover,.adb[aria-expanded=true]{border-color:#f2b13b;color:#f2b13b}
 .adp{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin:10px 0 14px;padding:16px 18px;border-radius:14px;background:var(--panel);border:1px solid #6b4a36}
 .adp>div:first-child{flex:1 1 380px}.adp b{font-size:28px;line-height:1;color:var(--cream)}
@@ -61,7 +61,7 @@ a{color:inherit}
 <header class="top"><div class="wrap">
   <a class="logo disp" href="./"><svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><path d="M15 33C8 26 1 17 1 9 1 4 7 1 15 1s14 3 14 8c0 8-7 17-14 24z" fill="url(#pk)" stroke="#111" stroke-width="1.5"/><defs><radialGradient id="pk" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#f2b13b"/><stop offset=".5" stop-color="#e2482d"/><stop offset="1" stop-color="#5a1a0e"/></radialGradient></defs></svg>BepsiTabs</a>
   <small>Finn tabs. Senk farten. Spill med.</small>
-  <button id="adBtn" class="adb" aria-expanded="false" aria-controls="adPanel">Slipp reklame</button>
+  <button id="adBtn" class="adb" aria-expanded="false" aria-controls="adPanel">Slipp reklame med A-D sin favoritt ad blocker</button>
 </div>
 <div class="wrap"><div class="adp" id="adPanel" hidden>
   <div><b class="disp">Spill uten reklame</b>
@@ -99,7 +99,7 @@ a{color:inherit}
 
 <style>
 .song{padding-top:28px}
-@media(max-width:600px){.top small{display:none}.adb{margin-left:auto}.spd button{display:none}.bar .wrap{gap:8px}}
+@media(max-width:600px){.top small{display:none}.top .wrap{flex-wrap:wrap}.adb{flex:1 1 100%;max-width:none}.spd button{display:none}.bar .wrap{gap:8px}}
 .shd{display:flex;gap:16px;align-items:center;margin-bottom:18px}
 .shd img{width:84px;height:84px;border-radius:6px;object-fit:cover;flex:none;box-shadow:0 0 0 3px #111,0 0 0 5px #c9a46a}
 .shd h1{margin:0;font-size:clamp(40px,6vw,64px);line-height:.95;color:var(--cream)}
