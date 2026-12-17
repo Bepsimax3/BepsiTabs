@@ -67,7 +67,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .card .paste input{flex:1 1 240px;min-height:44px;border-radius:10px;border:1px solid #3a414c;background:#232831;color:#fff;padding:0 12px;font-size:16px}
 .card p{margin:0;color:#a8afba;font-size:14px}
 .vo .sheetWrap,.vo #trk,.vo #demoNote,.vo .credit,.vo #offGrp,.vo #metroBtn,.vo #countBtn,.vo #bothBtn{display:none!important}
-.vo #ytHost{max-width:960px}
+.vo #ytHost{max-width:960px}.vo #syncRow{display:none!important}
 </style>
 <section class="find"><div class="wrap">
   <label for="q" class="fl">Hvilken låt vil du lære?</label>
@@ -144,7 +144,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
         <button id="fSound" aria-pressed="false">Gitarlyd i tillegg</button>
       </div>
     </div>
-    <div class="mrow" style="margin-top:12px">
+    <div class="mrow" id="syncRow" style="margin-top:12px">
       <span id="offGrp" class="mrow"><span class="lbl">Synk: takt 1 starter ved</span>
       <input type="number" id="off" step="0.05" value="0" aria-label="Forskyvning i sekunder"><span class="lbl">sek</span>
       <button id="offM">−0,05</button><button id="offP">+0,05</button>
@@ -391,11 +391,11 @@ function spApi(){return spApiP||(spApiP=new Promise((res,rej)=>{window.onSpotify
 const ytId=u=>(u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/)||u.match(/^([\w-]{11})$/)||[])[1];
 const spUri=u=>{const m=u.match(/track[/:]([A-Za-z0-9]{10,})/);return m?'spotify:track:'+m[1]:null};
 async function openYT(id){$('ytHost').hidden=false;msg('Laster YouTube…');try{await ytApi()}catch{return blocked('YouTube')}
-  if(yt&&ytOk){yt.cueVideoById(id);msg('Klar. Trykk play – fanene følger videoen.');return}
+  if(yt&&ytOk){yt.cueVideoById(id);msg(S.videoOnly?'Klar. Trykk play. Senk farten, og trykk «Loop» to ganger (start og slutt) for å øve på et parti om og om igjen.':'Klar. Trykk play – fanene følger videoen.');return}
   $('ytHost').innerHTML='<div id="ytEl"></div>';
   yt=new YT.Player('ytEl',{videoId:id,width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{
     onStateChange:()=>{try{const v=yt.getVideoData();if(v?.title&&v.video_id!==recId){recId=v.video_id;recognize(v.title,v.author,'https://www.youtube.com/watch?v='+v.video_id)}}catch{}},
-    onReady:()=>{ytOk=true;yt.setPlaybackRate(S.rate);try{const v=yt.getVideoData();if(v?.title){recId=v.video_id;recognize(v.title,v.author,'https://www.youtube.com/watch?v='+v.video_id)}}catch{}msg('Klar. Trykk play – fanene følger videoen. Juster synk hvis markøren ligger før eller etter.')},
+    onReady:()=>{ytOk=true;yt.setPlaybackRate(S.rate);try{const v=yt.getVideoData();if(v?.title){recId=v.video_id;recognize(v.title,v.author,'https://www.youtube.com/watch?v='+v.video_id)}}catch{}msg(S.videoOnly?'Klar. Trykk play. Senk farten, og trykk «Loop» to ganger (start og slutt) for å øve på et parti om og om igjen.':'Klar. Trykk play – fanene følger videoen. Juster synk hvis markøren ligger før eller etter.')},
     onError:e=>{if([101,150,153].includes(e.data)){enterFollow(e.data==153?'YouTube vil ikke spille videoen fra en lokal fil.':'Eieren av denne videoen tillater ikke avspilling inne på andre sider.');return}msg(e.data==101||e.data==150?'Eieren av denne videoen tillater ikke avspilling på andre sider. Prøv en annen opplasting av låta (for eksempel en «Topic»- eller lyrics-video).':e.data==153?'YouTube krever at siden åpnes fra en nettadresse, ikke som lokal fil. Bruk en enkel webserver.':'YouTube-feil '+e.data+'. Prøv en annen video.',1)}}})}
 async function openSP(uri){fetch('https://open.spotify.com/oembed?url='+encodeURIComponent('https://open.spotify.com/track/'+uri.split(':').pop())).then(r=>r.json()).then(j=>j.title&&recognize(j.title,'','https://open.spotify.com/track/'+uri.split(':').pop())).catch(()=>{});$('spHost').hidden=false;msg('Laster Spotify…');let api;try{api=await spApi()}catch{return blocked('Spotify')}
   if(sp){sp.loadUri(uri);return}
