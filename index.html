@@ -6,16 +6,17 @@
 <title>Tablocked</title>
 <meta name="description" content="Skriv inn en låt, så finner Tablocked en gitar-tab-video på YouTube og spiller den med fartskontroll og loop.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#111317;--band:#16191e;--card:#1d2128;--line:#323843;--ink:#f1f3f5;--mute:#9ea6b1;--acc:#ff5a36}
+:root{color-scheme:dark;--wood:#2b1810;--wood2:#3d2318;--tolex:#151210;--panel:#1f1a17;--line:#3b322c;--cream:#f3e6c8;--ink:#f6efe2;--mute:#b6a792;--acc:#e2482d;--burst:radial-gradient(circle at 50% 40%,#f2b13b 0,#e2482d 45%,#5a1a0e 100%)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+body{margin:0;background:var(--tolex);background-image:radial-gradient(rgba(255,255,255,.025) 1px,transparent 1px);background-size:4px 4px;color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:120px}
 button,input{font:inherit;color:inherit}
-button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 14px;background:#2a303a;font-weight:600}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 14px;background:#2c2520;font-weight:600}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #f2b13b;outline-offset:2px}
 a{color:inherit}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.disp{font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-weight:400;letter-spacing:.02em}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -23,71 +24,92 @@ a{color:inherit}
 <body>
 
 <style>
-.top{background:var(--band);border-bottom:1px solid #262b33}
-.top .wrap{display:flex;align-items:center;gap:10px;padding-block:14px}
-.logo{font-weight:800;font-size:22px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;text-decoration:none}
-.logo i{width:14px;height:14px;border-radius:50%;background:var(--acc)}
-.hero{background:var(--band);padding:28px 0 30px}
-.hero label{display:block;font-weight:800;font-size:clamp(32px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin-bottom:16px}
+.top{background:#0e0b09;border-bottom:3px solid #c9a46a}
+.top .wrap{display:flex;align-items:center;gap:10px;padding-block:10px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-size:30px;line-height:1;color:var(--cream)}
+.logo svg{flex:none}
+.top small{margin-left:auto;color:var(--mute);font-size:14px}
+.hero{position:relative;overflow:hidden;background:linear-gradient(180deg,#24140d,var(--wood) 30%,var(--wood2) 70%,#21120c);padding:44px 0 46px;border-bottom:8px solid #e8dcc0;box-shadow:inset 0 -8px 0 #b8a988}
+.board{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero .wrap{position:relative}
+.hero label{display:block;font-size:clamp(48px,8vw,96px);line-height:.92;color:var(--cream);text-shadow:0 3px 0 #000,0 0 30px rgba(0,0,0,.6);margin-bottom:20px;max-width:900px}
+.hero label em{font-style:normal;color:#f2b13b}
 .fbox{position:relative;max-width:780px}
-.fbox input{width:100%;min-height:60px;border-radius:14px;border:2px solid #3a414c;background:#232831;padding:0 18px;font-size:18px}
-.fbox input:focus{border-color:var(--acc);outline:none}
-.sug{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;color:#14171c;border-radius:14px;box-shadow:0 14px 44px rgba(0,0,0,.45);z-index:9;overflow:hidden}
-.sug button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;border-radius:0;min-height:62px;padding:6px 12px;font-weight:400}
-.sug button:hover,.sug button.act{background:#eef0f3}
-.sug img{width:48px;height:48px;border-radius:8px;object-fit:cover;background:#ccc;flex:none}
-.sug b{display:block}.sug small{color:#5b626d}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
-.chips span{color:var(--mute);font-size:14px}
-.chips button{background:#232831;border:1px solid #3a414c;font-weight:600;font-size:15px}
+.fbox input{width:100%;min-height:64px;border-radius:32px;border:3px solid #111;background:var(--cream);color:#24150e;padding:0 24px 0 58px;font-size:19px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.fbox input::placeholder{color:#7d6b55;font-weight:400}
+.fbox input:focus{outline:none;border-color:var(--acc)}
+.fbox>svg{position:absolute;left:20px;top:50%;transform:translateY(-50%);pointer-events:none}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 8px);background:#fbf6ea;color:#24150e;border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.6);z-index:9;overflow:hidden;border:2px solid #111}
+.sug button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;border-radius:0;min-height:62px;padding:6px 14px;font-weight:400}
+.sug button:hover,.sug button.act{background:#efe2c4}
+.sug img{width:48px;height:48px;border-radius:6px;object-fit:cover;background:#ccc;flex:none}
+.sug b{display:block}.sug small{color:#6f5f4c}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;align-items:center}
+.chips span{color:var(--cream);font-size:14px;opacity:.85}
+.chips button{background:rgba(14,11,9,.7);border:1px solid #6b4a36;color:var(--cream);font-size:15px;border-radius:22px;padding:0 16px}
+.chips button:hover{border-color:#f2b13b}
 </style>
-<header class="top"><div class="wrap"><a class="logo" href="./"><i></i>Tablocked</a></div></header>
-<section class="hero"><div class="wrap">
-  <label for="q">Hvilken låt vil du lære?</label>
-  <div class="fbox">
-    <input id="q" type="search" placeholder="Skriv artist og låt, f.eks. Sultans of Swing" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="sug">
-    <div id="sug" class="sug" role="listbox" hidden></div>
+<header class="top"><div class="wrap">
+  <a class="logo disp" href="./"><svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><path d="M15 33C8 26 1 17 1 9 1 4 7 1 15 1s14 3 14 8c0 8-7 17-14 24z" fill="url(#pk)" stroke="#111" stroke-width="1.5"/><defs><radialGradient id="pk" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#f2b13b"/><stop offset=".5" stop-color="#e2482d"/><stop offset="1" stop-color="#5a1a0e"/></radialGradient></defs></svg>Tablocked</a>
+  <small>Finn tabs. Senk farten. Spill med.</small>
+</div></header>
+<section class="hero">
+  <svg class="board" id="board" aria-hidden="true"></svg>
+  <div class="wrap">
+    <label for="q" class="disp">Hvilken låt vil du <em>lære</em>?</label>
+    <div class="fbox">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6f5f4c" stroke-width="2.5" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L22 22"/></svg>
+      <input id="q" type="search" placeholder="Artist og låt, f.eks. Sultans of Swing" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="sug">
+      <div id="sug" class="sug" role="listbox" hidden></div>
+    </div>
+    <div class="chips" id="chips"></div>
   </div>
-  <div class="chips" id="chips"></div>
-</div></section>
+</section>
 
 <style>
-.song{padding:22px 0 0}
-.shd{display:flex;gap:14px;align-items:center;margin-bottom:16px}
-.shd img{width:72px;height:72px;border-radius:10px;object-fit:cover;flex:none;background:#2a303a}
-.shd h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.08;letter-spacing:-.01em}
-.shd p{margin:2px 0 0;color:var(--mute)}
-.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.song{padding-top:28px}
+@media(max-width:600px){.top small{display:none}.spd button{display:none}.bar .wrap{gap:8px}}
+.shd{display:flex;gap:16px;align-items:center;margin-bottom:18px}
+.shd img{width:84px;height:84px;border-radius:6px;object-fit:cover;flex:none;box-shadow:0 0 0 3px #111,0 0 0 5px #c9a46a}
+.shd h1{margin:0;font-size:clamp(40px,6vw,64px);line-height:.95;color:var(--cream)}
+.shd p{margin:4px 0 0;color:var(--mute)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
 @media(min-width:960px){.grid{grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)}}
-.vid{aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;display:grid;place-items:center;color:var(--mute);text-align:center;padding:0}
+.stage{background:#0b0908;border-radius:16px;padding:10px;box-shadow:0 0 0 2px #3b322c,0 18px 40px rgba(0,0,0,.5)}
+.vid{aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;display:grid;place-items:center;color:var(--mute);text-align:center}
 .vid iframe{width:100%;height:100%;border:0}
-.vt{margin:10px 0 0;font-weight:600}
+.vt{margin:12px 4px 2px;font-weight:600}
 .vt small{display:block;color:var(--mute);font-weight:400}
-.msg{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--card);font-size:14px;color:var(--mute)}
-.alts h2{font-size:16px;margin:0 0 10px;color:var(--mute);font-weight:600}
+.msg{margin:10px 0 0;padding:10px 14px;border-radius:10px;background:var(--panel);border-left:4px solid #f2b13b;font-size:14px;color:var(--cream)}
+.alts h2{font-size:28px;margin:0 0 10px;color:var(--cream);line-height:1}
 .alts ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.alts button{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:start;width:100%;text-align:left;background:var(--card);padding:6px;border-radius:12px;font-weight:400;min-height:0}
-.alts button[aria-current=true]{outline:2px solid var(--acc)}
-.alts img{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#2a303a}
+.alts button{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:start;width:100%;text-align:left;background:var(--panel);padding:6px;border-radius:12px;font-weight:400;min-height:0;border:1px solid var(--line)}
+.alts button:hover{border-color:#6b4a36}
+.alts button[aria-current=true]{border-color:var(--acc);box-shadow:inset 4px 0 0 var(--acc)}
+.alts img{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:#2c2520}
 .alts b{font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .alts small{display:block;color:var(--mute);font-size:13px}
-.more{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.fav{display:inline-flex;align-items:center;gap:4px;font-style:normal;font-size:12px;font-weight:700;color:#24150e;background:#f2b13b;border-radius:10px 10px 10px 2px;padding:0 7px;margin-bottom:3px}
+.more{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;align-items:center}
 .more a{font-size:14px;color:var(--mute)}
 .own{display:flex;gap:8px;margin-top:14px}
-.own input{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#232831;padding:0 12px;font-size:16px}
-.spin{width:34px;height:34px;border-radius:50%;border:3px solid #333;border-top-color:var(--acc);animation:sp 1s linear infinite;margin:0 auto 10px}
-@keyframes sp{to{transform:rotate(1turn)}}
+.own input{flex:1;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--panel);padding:0 16px;font-size:16px}
+.own button{border-radius:22px;background:var(--acc);color:#fff}
+.eq{display:flex;gap:5px;align-items:flex-end;height:40px;justify-content:center;margin-bottom:12px}
+.eq i{width:8px;background:var(--burst);border-radius:2px;animation:eq .9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:.15s}.eq i:nth-child(3){animation-delay:.3s}.eq i:nth-child(4){animation-delay:.45s}.eq i:nth-child(5){animation-delay:.6s}
+@keyframes eq{0%,100%{height:8px}50%{height:40px}}
 </style>
 <main class="wrap song" id="song" hidden>
-  <div class="shd"><img id="cov" alt="" hidden><div><h1 id="ttl"></h1><p id="art"></p></div></div>
+  <div class="shd"><img id="cov" alt="" hidden><div><h1 id="ttl" class="disp"></h1><p id="art"></p></div></div>
   <div class="grid">
-    <div>
+    <div class="stage">
       <div class="vid" id="vid"><div id="ytEl"></div></div>
       <p class="vt" id="vt"></p>
       <p class="msg" id="msg" hidden></p>
     </div>
     <aside class="alts">
-      <h2>Andre tab-videoer</h2>
+      <h2 class="disp">Flere tab-videoer</h2>
       <ol id="alts"></ol>
       <div class="own"><input id="own" type="text" placeholder="Eller lim inn en YouTube-lenke"><button id="ownGo">Spill</button></div>
       <div class="more" id="more"></div>
@@ -96,15 +118,17 @@ a{color:inherit}
 </main>
 
 <style>
-.bar{position:fixed;left:0;right:0;bottom:0;background:#0b0d10;border-top:1px solid #262b33;z-index:5;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#2a2420,#14110f);border-top:3px solid #c9a46a;box-shadow:0 -10px 30px rgba(0,0,0,.5)}
 .bar .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.bar button[aria-pressed=true]{background:var(--ink);color:#111}
-.play{width:56px;height:56px;border-radius:50%!important;background:var(--acc)!important;display:grid;place-items:center;padding:0!important}
-.ic{width:48px;padding:0!important;font-size:14px}
-.tm{font-variant-numeric:tabular-nums;font-size:14px;min-width:92px;color:var(--mute)}
+.bar button{background:linear-gradient(180deg,#4a413a,#2a2420);border:1px solid #0c0a09;box-shadow:inset 0 1px 0 rgba(255,255,255,.15);color:var(--cream)}
+.bar button[aria-pressed=true]{background:var(--cream);color:#24150e;box-shadow:0 0 12px rgba(242,177,59,.5)}
+.play{width:60px;height:60px;border-radius:50%!important;background:var(--burst)!important;display:grid;place-items:center;padding:0!important;border:3px solid #0c0a09!important;box-shadow:0 0 0 2px #c9a46a,0 4px 10px rgba(0,0,0,.5)!important}
+.ic{width:52px;padding:0!important;font-size:14px;border-radius:50%!important;height:52px}
+.tm{font-variant-numeric:tabular-nums;font-size:15px;min-width:96px;color:#f2b13b;background:#0b0908;border-radius:6px;padding:6px 10px;box-shadow:inset 0 1px 4px #000;text-align:center;font-family:ui-monospace,Menlo,monospace}
 .spd{display:flex;align-items:center;gap:8px;flex:1 1 280px}
-.spd input{flex:1;accent-color:var(--acc);min-height:44px}
-.spd b{font-variant-numeric:tabular-nums;width:48px;text-align:right}
+.spd span{color:var(--cream);font-size:22px}
+.spd input{flex:1;accent-color:#f2b13b;min-height:44px}
+.spd b{font-variant-numeric:tabular-nums;width:52px;text-align:right;color:#f2b13b}
 .spd button{padding:0 10px;font-size:14px}
 .tg{display:flex;gap:6px;flex-wrap:wrap}
 .tg button{font-size:14px}
@@ -115,7 +139,7 @@ a{color:inherit}
   <button class="ic" id="fwd" aria-label="5 sekunder fram">+5s</button>
   <span class="tm" id="tm">0:00</span>
   <div class="spd">
-    <span style="color:var(--mute);font-size:14px">Fart</span>
+    <span class="disp">Tempo</span>
     <input type="range" id="spd" min="25" max="150" step="5" value="100" aria-label="Avspillingsfart">
     <b id="spdVal">100%</b>
     <button data-r="50">50</button><button data-r="75">75</button><button data-r="100">100</button>
@@ -192,8 +216,8 @@ async function choose(x,savedId){song=x;sug=[];renderSug();$('q').value=(x.artis
     if(savedId){const rest=list.filter(v=>v.id!==savedId);cands=[cands[0],...rest];if(!cands[0].title){const m=list.find(v=>v.id===savedId);if(m)cands[0]=m}renderAlts();showVT()}
     else{cands=list;playIdx(0)}}
   catch{if(song!==x)return;if(!savedId){showWait('');$('vid').innerHTML='<div style="padding:20px">Fant ikke videoer akkurat nå. Bruk «Flere på YouTube» og lim inn lenka her til høyre.</div>';ytReady=false;yt=null}msg('Videosøket er utilgjengelig akkurat nå. Prøv igjen om litt, eller lim inn en lenke selv.')}}
-function showWait(t){if(!t)return;$('vid').innerHTML=`<div><div class="spin"></div>${esc(t)}</div>`;yt=null;ytReady=false}
-function renderAlts(){$('alts').innerHTML=cands.map((v,i)=>`<li><button data-i="${i}" aria-current="${i===ci}"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span><b>${esc(v.title||'Video')}</b><small>${esc(v.by||'')}${v.len?' · '+fmt(v.len):''}</small></span></button></li>`).join('')}
+function showWait(t){if(!t)return;$('vid').innerHTML=`<div><div class="eq"><i></i><i></i><i></i><i></i><i></i></div>${esc(t)}</div>`;yt=null;ytReady=false}
+function renderAlts(){const pf=prefFor(song?.artist||'');$('alts').innerHTML=cands.map((v,i)=>`<li><button data-i="${i}" aria-current="${i===ci}"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span>${pf.some(c=>norm(v.by||'').includes(c))?'<i class="fav">Favoritt</i>':''}<b>${esc(v.title||'Video')}</b><small>${esc(v.by||'')}${v.len?' · '+fmt(v.len):''}</small></span></button></li>`).join('')}
 $('alts').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)playIdx(+b.dataset.i)});
 function showVT(){const v=cands[ci];$('vt').innerHTML=v?`${esc(v.title||'')}<small>${esc(v.by||'')} · <a href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener">Åpne på YouTube</a></small>`:''}
 function playIdx(i){ci=i;const v=cands[i];if(!v)return;renderAlts();showVT();msg('');resetAB();load(v.id);
@@ -243,6 +267,20 @@ $('chips').addEventListener('click',async e=>{const b=e.target.closest('button')
   if(b.dataset.r!=null){const x=recent[+b.dataset.r];return choose(x,x.vid)}
   const r=await searchSongs(b.dataset.x);if(r?.length)choose(r[0])});
 chips();
+
+/* ---------- Gripebrett i toppen ---------- */
+const bd=$('board');
+function drawBoard(){const w=bd.clientWidth,h=bd.clientHeight;if(!w)return;let g='';const n=Math.max(5,Math.round(w/170));
+  const xs=[];let x=w+40;for(let i=0;i<n+2;i++){const step=w/(n*0.9)*Math.pow(0.944,i);x-=step;xs.push(x)}
+  xs.forEach(x=>{g+=`<rect x="${x-2}" y="0" width="4" height="${h}" fill="url(#fr)"/>`});
+  const mid=h/2,dot=(cx,cy)=>`<circle cx="${cx}" cy="${cy}" r="9" fill="url(#pr)" opacity=".85"/>`;
+  [2,4,6,8].forEach(k=>{if(xs[k]!=null&&xs[k+1]!=null){const cx=(xs[k]+xs[k+1])/2;g+=k===8?dot(cx,mid-h*.22)+dot(cx,mid+h*.22):dot(cx,mid)}});
+  for(let s=0;s<6;s++){const y=h*.12+s*(h*.76/5),sw=1+s*.55;g+=`<rect x="0" y="${y-sw/2}" width="${w}" height="${sw}" fill="url(#st)" opacity=".75"/>`}
+  bd.innerHTML=`<defs><linearGradient id="fr" x1="0" x2="1"><stop offset="0" stop-color="#6d6a66"/><stop offset=".5" stop-color="#e7e3da"/><stop offset="1" stop-color="#57534e"/></linearGradient>
+   <linearGradient id="st" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e8"/><stop offset="1" stop-color="#8b8170"/></linearGradient>
+   <radialGradient id="pr"><stop offset="0" stop-color="#fffaf0"/><stop offset=".6" stop-color="#e6dccb"/><stop offset="1" stop-color="#b9ad99"/></radialGradient>
+   <linearGradient id="vg" x1="0" x2="1"><stop offset="0" stop-color="#1a0e08" stop-opacity=".92"/><stop offset=".55" stop-color="#1a0e08" stop-opacity=".55"/><stop offset="1" stop-color="#1a0e08" stop-opacity=".1"/></linearGradient></defs>${g}<rect width="${w}" height="${h}" fill="url(#vg)"/>`}
+const bro=new ResizeObserver(drawBoard);bro.observe(bd);
 }
 </script>
 </body>
