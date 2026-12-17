@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tablocked</title>
+<meta name="claude:search" content="En gitar-tabspiller inspirert av Songsterr: fanene ruller med en markør mens låta spilles av innebygd gitarlyd, en YouTube-video eller Spotify. Du bytter mellom rytme- og leadspor, senker farten, looper takter og importerer egne ASCII-tabs. Mørkt topp-felt, hvitt notepapir og oransje markør.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9ecef,#0c0e11);--paper:light-dark(#fff,#16191e);--ink:light-dark(#121418,#e8ebee);--mute:light-dark(#5b626d,#99a0aa);--line:light-dark(#b9bfc7,#444a54);--soft:light-dark(#f2f4f6,#1e2228);--head:#14171c;--acc:#ff5a36;--loop:light-dark(#fff1c2,#3a3210);--on:light-dark(#ffe1d8,#4a2219)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:120px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:40px;padding:0 14px;background:var(--soft);font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--head);color:#f3f4f6}
+.top .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-block:14px}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;margin-right:auto}
+.logo i{width:14px;height:14px;border-radius:50%;background:var(--acc);display:inline-block}
+.top select{background:#232831;border:1px solid #3a414c;border-radius:10px;min-height:42px;padding:0 10px;max-width:260px;color:#f3f4f6}
+.top button{background:#232831;color:#f3f4f6;border:1px solid #3a414c}
+.top .pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.hero{background:var(--head);color:#f3f4f6;padding:8px 0 18px}
+.hero h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+.hero p{margin:4px 0 14px;color:#a8afba}
+.trk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.trk button{background:#232831;color:#d6dae0;border:1px solid #3a414c;min-height:44px;padding:0 18px}
+.trk button[aria-pressed=true]{background:#fff;color:#14171c;border-color:#fff}
+.trk .meta{color:#a8afba;font-size:14px;margin-left:6px}
+</style>
+<header class="top"><div class="wrap">
+  <div class="logo"><i></i>Tablocked</div>
+  <label class="sr" for="songSel" hidden>Låt</label>
+  <select id="songSel" aria-label="Velg låt"></select>
+  <button id="delBtn" hidden>Slett låt</button>
+  <button id="impBtn" class="pri">Importer tab</button>
+</div></header>
+<section class="hero"><div class="wrap">
+  <h1 id="ttl">Laster…</h1>
+  <p id="art"></p>
+  <div class="trk" id="trk"></div>
+</div></section>
+
+<style>
+.media{background:var(--paper);border-bottom:1px solid var(--line)}
+.media .wrap{padding-block:14px;display:grid;gap:12px}
+.seg{display:inline-flex;background:var(--soft);border-radius:12px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{background:transparent;min-height:38px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.mrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mrow input[type=text]{flex:1 1 260px;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--paper);font-size:16px}
+.mrow input[type=number]{width:96px;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--paper);font-size:16px}
+.hint{font-size:14px;color:var(--mute);margin:0}
+.msg{font-size:14px;margin:0;padding:8px 12px;border-radius:10px;background:var(--soft)}
+.msg.err{background:var(--on)}
+.player{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#ytHost{aspect-ratio:16/9;max-width:560px;width:100%;background:#000;border-radius:12px;overflow:hidden}
+#ytHost iframe,#spHost iframe{width:100%;height:100%;border:0}
+#spHost{max-width:560px;width:100%}
+.fol{margin-top:12px;padding:14px 16px;border-radius:12px;background:var(--soft);display:grid;gap:8px}
+.fol ol{margin:0;padding-left:20px}.fol a{color:var(--acc);font-weight:700}
+.fol .go{background:var(--acc);color:#fff}
+#fSound[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.lbl{font-size:14px;color:var(--mute)}
+</style>
+<section class="media"><div class="wrap">
+  <div class="mrow">
+    <span class="lbl">Lydkilde</span>
+    <div class="seg" id="srcSeg">
+      <button data-s="synth" aria-pressed="true">Innebygd gitarlyd</button>
+      <button data-s="yt" aria-pressed="false">YouTube</button>
+      <button data-s="sp" aria-pressed="false">Spotify</button>
+    </div>
+  </div>
+  <p class="hint" id="srcHint">Fanene spilles med syntetisk gitar. Fartsendring påvirker ikke tonehøyden.</p>
+  <div id="ext" hidden>
+    <div class="mrow">
+      <input type="text" id="url" placeholder="Lim inn YouTube-lenke">
+      <button id="loadUrl">Koble til</button>
+    </div>
+    <div class="player" style="margin-top:12px">
+      <div id="ytHost" hidden></div>
+      <div id="spHost" hidden></div>
+    </div>
+    <div id="follow" class="fol" hidden>
+      <p class="hint" id="fWhy"></p>
+      <ol>
+        <li><a id="extLink" href="#" target="_blank" rel="noopener">Åpne videoen på YouTube</a>, gjerne i et vindu ved siden av.</li>
+        <li>Start låta, og trykk <b>Start ved takt 1</b> (eller mellomrom) akkurat når takt 1 begynner.</li>
+        <li>Glir markøren ut, trykk <b>Synk</b> (eller S) på første slag i en takt.</li>
+      </ol>
+      <p class="hint" id="fRate"></p>
+      <div class="mrow">
+        <button id="fStart" class="go">Start ved takt 1</button>
+        <button id="fSync">Synk til nærmeste takt</button>
+        <button id="fSound" aria-pressed="false">Gitarlyd i tillegg</button>
+      </div>
+    </div>
+    <div class="mrow" style="margin-top:12px">
+      <span id="offGrp" class="mrow"><span class="lbl">Synk: takt 1 starter ved</span>
+      <input type="number" id="off" step="0.05" value="0" aria-label="Forskyvning i sekunder"><span class="lbl">sek</span>
+      <button id="offM">−0,05</button><button id="offP">+0,05</button>
+      <button id="tapStart">Trykk når takt 1 starter</button></span>
+      <button id="tapTempo">Tap tempo</button>
+      <span class="lbl" id="bpmLbl"></span>
+    </div>
+  </div>
+  <p class="msg" id="msg" hidden></p>
+</div></section>
+
+<style>
+.sheetWrap{position:relative;max-width:1240px;margin:18px auto 0;padding:0 16px}
+#sheet{background:var(--paper);border-radius:14px;padding:10px 0;position:relative;min-height:200px}
+.row svg{display:block}
+.st{stroke:var(--line);stroke-width:1}
+.bl{stroke:var(--mute);stroke-width:1.2}
+.sn{fill:var(--mute);font:600 11px Archivo,sans-serif;text-anchor:middle}
+.mn{fill:var(--acc);font:700 11px Archivo,sans-serif}
+.ch{fill:var(--ink);font:800 13px Archivo,sans-serif}
+.mb{fill:transparent;cursor:pointer}
+.mb:hover{fill:var(--soft)}
+.mb.lp{fill:var(--loop)}
+.nt rect{fill:var(--paper)}
+.nt text{fill:var(--ink);font:700 12px 'JetBrains Mono',monospace;text-anchor:middle}
+.nt.on rect{fill:var(--acc)}
+.nt.on text{fill:#fff}
+.stem{stroke:var(--ink);stroke-width:1.2}
+.beam{stroke:var(--ink);stroke-width:3}
+.tq{fill:var(--mute);font:700 10px Archivo,sans-serif;text-anchor:middle}
+.pm{stroke:var(--mute);stroke-dasharray:3 3}
+#cur{position:absolute;left:0;top:0;width:3px;height:82px;background:var(--acc);border-radius:2px;pointer-events:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 22%,transparent);will-change:transform}
+.demo{font-size:13px;color:var(--mute);max-width:1240px;margin:8px auto 0;padding:0 16px}
+</style>
+<div class="sheetWrap">
+  <div id="sheet"></div>
+  <div id="cur"></div>
+</div>
+<p class="demo" id="demoNote">Demolåtene er egne øvelseslåter laget for denne spilleren. Importer dine egne tabs med knappen øverst.</p>
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--head);color:#eef0f3;z-index:5;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar button{background:#232831;color:#eef0f3;border:1px solid #363c46;min-height:44px}
+.bar button[aria-pressed=true]{background:#eef0f3;color:#14171c}
+.bar .play{width:56px;height:56px;border-radius:50%;background:var(--acc);border:0;display:grid;place-items:center;padding:0}
+.bar .ic{width:44px;padding:0;display:grid;place-items:center}
+.pos{font-variant-numeric:tabular-nums;font-size:14px;min-width:150px}
+.spd{display:flex;align-items:center;gap:8px;flex:1 1 280px}
+.spd input{flex:1;accent-color:var(--acc);min-height:44px}
+.spd b{font-variant-numeric:tabular-nums;width:46px;text-align:right}
+.spd button{padding:0 10px;font-size:14px}
+.tg{display:flex;flex-wrap:wrap;gap:6px}
+.tg button{font-size:14px;padding:0 12px}
+</style>
+<div class="bar"><div class="wrap">
+  <button class="ic" id="home" aria-label="Til start"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><rect x="2" y="3" width="2.5" height="12"/><path d="M16 3v12L6 9z"/></svg></button>
+  <button class="play" id="play" aria-label="Spill av"><svg id="pIc" width="22" height="22" viewBox="0 0 22 22" fill="#fff"><path d="M6 3l14 8-14 8z"/></svg></button>
+  <div class="pos" id="pos">Takt 1</div>
+  <div class="spd">
+    <span class="lbl" style="color:#a8afba">Fart</span>
+    <input type="range" id="spd" min="25" max="150" step="5" value="100" aria-label="Avspillingsfart">
+    <b id="spdVal">100%</b>
+    <button data-r="50">50</button><button data-r="75">75</button><button data-r="100">100</button>
+  </div>
+  <div class="tg">
+    <button id="loopBtn" aria-pressed="false">Loop</button>
+    <button id="trainBtn" aria-pressed="false" title="Øker farten 5 % for hver loop">Fartstrener</button>
+    <button id="metroBtn" aria-pressed="false">Metronom</button>
+    <button id="countBtn" aria-pressed="true">Inntelling</button>
+    <button id="bothBtn" aria-pressed="true">Hør andre spor</button>
+  </div>
+</div></div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(10,12,15,.6);z-index:10;display:grid;place-items:center;padding:16px;overflow:auto}
+.ov[hidden]{display:none}
+.dlg{background:var(--paper);border-radius:16px;padding:20px;width:min(760px,100%);display:grid;gap:12px;max-height:calc(100vh - 32px);overflow:auto}
+.dlg h2{margin:0;font-size:26px;line-height:1.1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.dlg label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.dlg input,.dlg textarea{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--paper);font-size:16px}
+.dlg textarea{font:14px/1.35 'JetBrains Mono',monospace;min-height:150px;white-space:pre;overflow:auto}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.acts .pri{background:var(--acc);color:#fff}
+</style>
+<div class="ov" id="imp" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="impH">
+  <h2 id="impH">Importer tab</h2>
+  <p class="hint">Lim inn vanlig tekst-tab (seks linjer per system, høy e øverst). Hver takt mellom | får like mange slag, og notene plasseres etter hvor de står i takten.</p>
+  <div class="grid">
+    <label>Tittel<input id="iTitle" type="text"></label>
+    <label>Artist<input id="iArtist" type="text"></label>
+    <label>Tempo (BPM)<input id="iBpm" type="number" value="100" min="30" max="300"></label>
+    <label>Slag per takt<input id="iBeats" type="number" value="4" min="2" max="12"></label>
+  </div>
+  <label>YouTube- eller Spotify-lenke (valgfritt)<input id="iLink" type="text"></label>
+  <label>Rytmespor<textarea id="iR" spellcheck="false"></textarea></label>
+  <label>Leadspor (valgfritt)<textarea id="iL" spellcheck="false"></textarea></label>
+  <p class="msg err" id="iErr" hidden></p>
+  <div class="acts">
+    <button id="iEx">Fyll inn eksempel</button>
+    <button id="iCancel">Avbryt</button>
+    <button id="iSave" class="pri">Lagre og åpne</button>
+  </div>
+</div></div>
+
+<script>
+{
+const TUNE=[64,59,55,50,45,40],SN=['e','B','G','D','A','E'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+/* ---------- Demolåter (egne komposisjoner) ---------- */
+const bars=(list,B)=>{const o=[];list.forEach((bar,i)=>bar.forEach(([t,s,f,d,x])=>o.push({t:i*B+t,s,f,d,x})));return o};
+function boogie(){const prog='AAAADDAAEDAE',C={A:[4,3],D:[3,2],E:[5,4]},fr=[2,2,4,4,5,5,4,4],o=[];
+  [...prog].forEach((c,b)=>{const[r,s2]=C[c];for(let i=0;i<8;i++){const t=b*4+i/2;o.push({t,s:r,f:0,d:.5,pm:1},{t,s:s2,f:fr[i],d:.5,pm:1})}});return o}
+const BL=[
+ [[0,1,8,1,'b'],[1,0,5,.5],[1.5,1,8,.5],[2,1,5,1],[3,2,7,1,'~']],
+ [[0,2,5,.5],[.5,2,7,.5,'h'],[1,3,5,.5],[1.5,3,7,.5],[2,2,5,2,'~']],
+ [[0,0,5,.5],[.5,0,8,.5],[1,1,8,.5],[1.5,1,5,.5],[2,2,7,1,'b'],[3,2,5,1]],
+ [[0,3,7,2,'~'],[3,3,5,.5],[3.5,3,7,.5]],
+ [[0,2,7,1,'b'],[1,2,5,.5],[1.5,3,7,.5],[2,3,7,2,'~']],
+ [[0,1,5,.5],[.5,1,8,.5,'h'],[1,0,5,1],[2,1,7,1,'b'],[3,1,5,1]],
+ [[0,2,7,.5],[.5,2,5,.5],[1,3,7,.5],[1.5,3,5,.5],[2,4,7,2,'~']],
+ [[0,4,5,.5],[.5,4,7,.5,'h'],[1,3,5,.5],[1.5,3,7,.5,'h'],[2,2,5,.5],[2.5,2,7,.5,'h'],[3,1,5,1]],
+ [[0,0,7,1.5,'b'],[1.5,0,5,.5],[2,1,5,1],[3,2,7,1]],
+ [[0,1,7,1,'b'],[1,1,5,.5],[1.5,2,7,.5],[2,2,5,1],[3,3,7,1]],
+ [[0,3,7,.5],[.5,2,5,.5],[1,2,7,.5],[1.5,1,5,.5],[2,1,5,.5],[2.5,0,5,1.5,'~']],
+ [[0,4,7,1],[1,3,6,.5],[1.5,3,7,.5],[2,4,7,2,'~']]];
+function power(){const seq=['Em','Em','C','C','G','G','D','D'],sh={Em:[[5,0],[4,2],[3,2]],C:[[4,3],[3,5],[2,5]],G:[[5,3],[4,5],[3,5]],D:[[4,5],[3,7],[2,7]]},o=[];
+  seq.forEach((c,b)=>{for(let i=0;i<7;i++){const t=b*4+i/2,d=i===6?1:.5,pm=i<6?1:0;sh[c].forEach(([s,f])=>o.push({t,s,f,d,pm}))}});return o}
+const NL=[
+ [[0,1,5,1.5],[1.5,1,7,.5],[2,1,8,1],[3,1,7,1]],
+ [[0,1,5,2,'~'],[2,2,4,1],[3,1,3,1]],
+ [[0,0,3,1.5],[1.5,1,5,.5],[2,0,3,1],[3,0,5,1]],
+ [[0,0,7,1,'b'],[1,0,5,1],[2,0,3,2,'~']],
+ [[0,0,7,1.5],[1.5,0,8,.5],[2,0,7,1],[3,0,5,1]],
+ [[0,0,3,.5],[.5,0,5,.5],[1,0,3,.5],[1.5,1,5,.5],[2,1,3,2,'~']],
+ [[0,1,3,1],[1,1,5,.5],[1.5,1,7,.5],[2,0,2,1,'/'],[3,0,5,1]],
+ [[0,0,2,1],[1,1,3,1],[2,1,5,2,'~']]];
+function arp(){const C={Am:{b:4,f:{0:0,1:1,2:2,3:2,4:0}},F:{b:3,f:{0:1,1:1,2:2,3:3}},C:{b:4,f:{0:0,1:1,2:0,3:2,4:3}},G:{b:5,f:{0:3,1:0,2:0,3:0,4:2,5:3}}};
+  const seq=['Am','F','C','G','Am','F','C','G'],o=[];
+  seq.forEach((c,b)=>{const ch=C[c],pat=[ch.b,2,1,2,0,2,1,2];pat.forEach((s,i)=>o.push({t:b*4+i/2,s,f:ch.f[s],d:.5}))});return o}
+const DEMOS=[
+ {id:'demo-blues',title:'Fjordblues',artist:'12-takters blues i A · demo',bpm:96,beats:4,chords:[...'AAAADDAAEDAE'],
+  tracks:[{name:'Rytme',tone:'crunch',notes:boogie()},{name:'Lead',tone:'lead',notes:bars(BL,4)}]},
+ {id:'demo-nordlys',title:'Nordlys',artist:'Powerchords og melodi i E-moll · demo',bpm:112,beats:4,chords:['Em','Em','C','C','G','G','D','D'],
+  tracks:[{name:'Rytme',tone:'crunch',notes:power()},{name:'Lead',tone:'lead',notes:bars(NL,4)}]},
+ {id:'demo-arp',title:'Arpeggio i A-moll',artist:'Fingerspill-øvelse · demo',bpm:80,beats:4,chords:['Am','F','C','G','Am','F','C','G'],
+  tracks:[{name:'Gitar',tone:'clean',notes:arp()}]}];
+
+/* ---------- Tilstand ---------- */
+let custom=store.get('tablocked.songs',null)??store.get('fretlys.songs',[]),links=store.get('tablocked.links',null)??store.get('fretlys.links',{});
+let songs=[];
+const S={song:null,ti:0,rate:1,pos:0,playing:false,src:'synth',loop:null,pick:null,metro:false,countIn:true,both:true,train:false,sound:false,anchorTime:0,anchorBeat:0,endBeat:0};
+const failed={yt:false,sp:false};let extId=null;
+const own=()=>S.src==='synth'||failed[S.src];
+const lk=()=>links[S.song.id]||(links[S.song.id]={});
+const bpm=()=>lk().bpm||S.song.bpm;
+const off=()=>+(lk().off||0);
+const saveLinks=()=>store.set('tablocked.links',links);
+
+function prep(song){
+  let max=0;
+  song.tracks.forEach(tr=>{tr.notes.sort((a,b)=>a.t-b.t||a.s-b.s);
+    tr.notes.forEach((n,i)=>{max=Math.max(max,n.t+n.d);let nx=Infinity;for(let j=i+1;j<tr.notes.length;j++){if(tr.notes[j].s===n.s&&tr.notes[j].t>n.t+1e-6){nx=tr.notes[j].t;break}}
+      n.end=n.pm||n.f<0?n.t+n.d:Math.min(nx,n.t+Math.max(n.d,3))})});
+  song.nM=Math.max(song.nM||0,Math.ceil(max/song.beats-1e-6),1);return song}
+
+/* ---------- Lyd ---------- */
+let ac=null,master=null,buses=[],busSong=null,live=new Set(),evs=[],ei=0,timer=null;
+function audio(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();const comp=ac.createDynamicsCompressor();master=ac.createGain();master.gain.value=.8;master.connect(comp).connect(ac.destination)}
+  if(ac.state==='suspended')ac.resume();if(busSong!==S.song)makeBuses();return ac}
+function curve(k){const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i*2/n-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}return c}
+function makeBuses(){buses.forEach(b=>b.vol.disconnect());busSong=S.song;
+  buses=S.song.tracks.map(tr=>{const g=ac.createGain(),v=ac.createGain();
+    if(tr.tone==='clean'){g.gain.value=.55;g.connect(v)}
+    else{const ws=ac.createWaveShaper();ws.curve=curve(tr.tone==='lead'?9:5);ws.oversample='2x';const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=90;
+      const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=tr.tone==='lead'?4200:3000;const post=ac.createGain();post.gain.value=.32;g.gain.value=1.4;g.connect(ws).connect(hp).connect(lp).connect(post).connect(v)}
+    v.connect(master);return{in:g,vol:v}});mix()}
+function mix(){if(!ac||!buses.length)return;buses.forEach((b,i)=>b.vol.gain.setTargetAtTime(i===S.ti?1:S.both?.5:0,ac.currentTime,.02))}
+const ksC={};
+function ks(midi){if(ksC[midi])return ksC[midi];const sr=ac.sampleRate,f=440*2**((midi-69)/12),N=Math.max(2,Math.round(sr/f)),len=Math.floor(sr*3.2),b=ac.createBuffer(1,len,sr),d=b.getChannelData(0);
+  let p=0;for(let i=0;i<N;i++){const r=Math.random()*2-1;p=.55*r+.45*p;d[i]=p}
+  const dec=Math.pow(.5,1/(f*1.1));for(let i=N;i<len;i++)d[i]=dec*.5*(d[i-N]+d[i-N-1]);return ksC[midi]=b}
+function pluck(n,bus,when,dur){
+  const dead=n.f<0,src=ac.createBufferSource();src.buffer=ks(TUNE[n.s]+(dead?0:n.f));const pr=src.playbackRate;
+  if(n.x==='b'){pr.setValueAtTime(1,when);pr.linearRampToValueAtTime(2**(2/12),when+Math.min(.22,dur*.5))}
+  if(n.x==='/'){pr.setValueAtTime(2**(-2/12),when);pr.linearRampToValueAtTime(1,when+.07)}
+  if(n.x==='~'){const o=ac.createOscillator(),og=ac.createGain();o.frequency.value=5.5;og.gain.setValueAtTime(0,when);og.gain.linearRampToValueAtTime(.012,when+.3);o.connect(og).connect(pr);o.start(when);o.stop(when+dur+.4)}
+  const g=ac.createGain(),len=dead?.04:n.pm?Math.min(dur,.16):dur;
+  g.gain.setValueAtTime(n.x==='h'||n.x==='p'?.5:.8,when);g.gain.setTargetAtTime(0,when+len,n.pm||dead?.015:.07);
+  let node=src;if(n.pm||dead){const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=dead?900:1500;src.connect(lp);node=lp}
+  node.connect(g).connect(bus.in);src.start(when);src.stop(when+len+.6);live.add(src);src.onended=()=>live.delete(src)}
+function click(when,acc){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=acc?1800:1200;g.gain.setValueAtTime(.35,when);g.gain.exponentialRampToValueAtTime(.001,when+.05);o.connect(g).connect(master);o.start(when);o.stop(when+.06);live.add(o);o.onended=()=>live.delete(o)}
+const spb=()=>60/(bpm()*S.rate);
+function loopStart(){return S.loop?S.loop[0]*S.song.beats:0}
+function loopEnd(){return S.loop?(S.loop[1]+1)*S.song.beats:S.song.nM*S.song.beats}
+function startSynth(count){
+  audio();mix();const B=S.song.beats,from=S.pos,to=loopEnd();let t0=ac.currentTime+.06;
+  if(count){for(let i=0;i<B;i++)click(t0+i*spb(),i===0);t0+=B*spb()}
+  S.anchorTime=t0;S.anchorBeat=from;S.endBeat=to;
+  const ev=[];S.song.tracks.forEach((tr,i)=>{if(i!==S.ti&&!S.both)return;if(S.src!=='synth'&&!S.sound)return;tr.notes.forEach(n=>{if(n.t>=from-1e-6&&n.t<to-1e-6)ev.push({t:n.t,n,i})})});
+  if(S.metro)for(let b=Math.ceil(from-1e-6);b<to;b++)ev.push({t:b,c:b%B===0});
+  evs=ev.sort((a,b)=>a.t-b.t);ei=0;clearInterval(timer);timer=setInterval(pump,25);pump()}
+function pump(){const h=ac.currentTime+.2,k=spb();while(ei<evs.length){const e=evs[ei],w=S.anchorTime+(e.t-S.anchorBeat)*k;if(w>h)break;
+  if(e.n)pluck(e.n,buses[e.i],Math.max(w,ac.currentTime),(e.n.end-e.n.t)*k);else click(w,e.c);ei++}}
+function stopSynth(){clearInterval(timer);timer=null;live.forEach(s=>{try{s.stop()}catch{}});live.clear()}
+
+/* ---------- YouTube / Spotify ---------- */
+let yt=null,ytOk=false,sp=null,spSt={pos:0,paused:true,wall:0},spApiP=null,ytApiP=null;
+function msg(t,err){const m=$('msg');m.hidden=!t;m.textContent=t||'';m.classList.toggle('err',!!err)}
+function blocked(n){enterFollow();return;msg(`${n}-spilleren kan ikke lastes i denne visningen, fordi den blokkerer innebygde spillere fra andre nettsteder. Last ned HTML-fila og åpne den fra en vanlig nettadresse (for eksempel GitHub Pages, Netlify eller «python3 -m http.server»), så virker koblingen. Innebygd gitarlyd fungerer her.`,1)}
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.append(s)})}
+function ytApi(){return ytApiP||(ytApiP=new Promise((res,rej)=>{if(window.YT?.Player)return res();window.onYouTubeIframeAPIReady=res;loadScript('https://www.youtube.com/iframe_api').catch(rej);setTimeout(rej,10000)}).catch(e=>{ytApiP=null;throw e}))}
+function spApi(){return spApiP||(spApiP=new Promise((res,rej)=>{window.onSpotifyIframeApiReady=res;loadScript('https://open.spotify.com/embed/iframe-api/v1').catch(rej);setTimeout(rej,10000)}).catch(e=>{spApiP=null;throw e}))}
+const ytId=u=>(u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/)||u.match(/^([\w-]{11})$/)||[])[1];
+const spUri=u=>{const m=u.match(/track[/:]([A-Za-z0-9]{10,})/);return m?'spotify:track:'+m[1]:null};
+async function openYT(id){$('ytHost').hidden=false;msg('Laster YouTube…');try{await ytApi()}catch{return blocked('YouTube')}
+  if(yt&&ytOk){yt.cueVideoById(id);msg('Klar. Trykk play – fanene følger videoen.');return}
+  $('ytHost').innerHTML='<div id="ytEl"></div>';
+  yt=new YT.Player('ytEl',{videoId:id,width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{
+    onReady:()=>{ytOk=true;yt.setPlaybackRate(S.rate);msg('Klar. Trykk play – fanene følger videoen. Juster synk hvis markøren ligger før eller etter.')},
+    onError:e=>{if([101,150,153].includes(e.data)){enterFollow(e.data==153?'YouTube vil ikke spille videoen fra en lokal fil.':'Eieren av denne videoen tillater ikke avspilling inne på andre sider.');return}msg(e.data==101||e.data==150?'Eieren av denne videoen tillater ikke avspilling på andre sider. Prøv en annen opplasting av låta (for eksempel en «Topic»- eller lyrics-video).':e.data==153?'YouTube krever at siden åpnes fra en nettadresse, ikke som lokal fil. Bruk en enkel webserver.':'YouTube-feil '+e.data+'. Prøv en annen video.',1)}}})}
+async function openSP(uri){$('spHost').hidden=false;msg('Laster Spotify…');let api;try{api=await spApi()}catch{return blocked('Spotify')}
+  if(sp){sp.loadUri(uri);return}
+  $('spHost').innerHTML='<div id="spEl"></div>';
+  api.createController($('spEl'),{uri,width:'100%',height:152},c=>{sp=c;c.addListener('playback_update',e=>{spSt={pos:e.data.position/1000,paused:e.data.isPaused,wall:performance.now()}});
+    msg('Klar. Spotify lar ikke andre sider endre farten – bruk YouTube eller innebygd lyd for å øve sakte. Uten innlogging i Spotify spilles bare 30 sek.')})}
+const mReady=()=>S.src==='yt'?ytOk&&!!yt.getCurrentTime:S.src==='sp'?!!sp:false;
+const mPlaying=()=>S.src==='yt'?ytOk&&yt.getPlayerState()===1:S.src==='sp'?!!sp&&!spSt.paused:false;
+const mTime=()=>S.src==='yt'?yt.getCurrentTime():spSt.pos+(spSt.paused?0:(performance.now()-spSt.wall)/1000);
+function mSeek(b){const t=Math.max(0,off()+b*60/bpm());if(S.src==='yt')yt.seekTo(t,true);else{sp.seek(t);spSt.pos=t;spSt.wall=performance.now()}}
+
+/* ---------- Transport ---------- */
+function curPos(){
+  if(!own())return mReady()?(mTime()-off())*bpm()/60:S.pos;
+  if(!S.playing||!ac)return S.pos;
+  return S.anchorBeat+(ac.currentTime-S.anchorTime)*bpm()*S.rate/60}
+function togglePlay(){
+  if(!own()){if(!mReady())return msg('Koble til en '+(S.src==='yt'?'YouTube':'Spotify')+'-lenke først.',1);
+    if(S.src==='yt')mPlaying()?yt.pauseVideo():yt.playVideo();else sp.togglePlay();return}
+  if(S.playing){S.pos=Math.max(S.anchorBeat,curPos());stopSynth();S.playing=false}
+  else{if(S.pos>=loopEnd()-.01||S.pos<loopStart())S.pos=loopStart();S.playing=true;startSynth(S.countIn&&S.src==='synth')}
+  icon()}
+function seekBeat(b){b=Math.max(0,b);S.pos=b;
+  if(!own()){if(mReady())mSeek(b);return}
+  if(S.playing){stopSynth();startSynth(false)}}
+function setRate(r){setTimeout(fRate);r=Math.round(Math.max(.25,Math.min(1.5,r))*100)/100;S.rate=r;$('spd').value=r*100;$('spdVal').textContent=Math.round(r*100)+'%';
+  if(S.src==='yt'&&ytOk){yt.setPlaybackRate(r);setTimeout(()=>{const a=yt.getPlaybackRate?.();if(a&&Math.abs(a-r)>.01)msg(`YouTube støtter ikke ${Math.round(r*100)} % for denne videoen og spiller ${Math.round(a*100)} %.`)},400)}
+  if(own()&&S.playing){S.pos=Math.max(S.anchorBeat,curPos());stopSynth();startSynth(false)}}
+let lastIcon=null;
+function icon(){const p=own()?S.playing:mPlaying();if(p===lastIcon)return;lastIcon=p;
+  $('pIc').innerHTML=p?'<rect x="5" y="3" width="4" height="16"/><rect x="13" y="3" width="4" height="16"/>':'<path d="M6 3l14 8-14 8z"/>';$('play').setAttribute('aria-label',p?'Pause':'Spill av')}
+function wrapLoop(){if(S.train&&S.rate<1){setRateQuiet(Math.min(1,S.rate+.05))}}
+function setRateQuiet(r){S.rate=Math.round(r*100)/100;$('spd').value=S.rate*100;$('spdVal').textContent=Math.round(S.rate*100)+'%';if(S.src==='yt'&&ytOk)yt.setPlaybackRate(S.rate)}
+
+/* ---------- Tegning ---------- */
+const P=14,G=30,Y=i=>32+i*13,SB=Y(5),H=SB+30;
+let rows=[],mPos=[],rowEls=[],noteEls=[],lastRow=-1,lastM=-1;
+const sheet=$('sheet'),cur=$('cur');
+function layout(){
+  if(!S.song)return;const song=S.song,tr=song.tracks[S.ti],B=song.beats,W=Math.max(300,sheet.clientWidth);
+  const per=Array.from({length:song.nM},()=>[]);tr.notes.forEach(n=>{const m=Math.floor(n.t/B+1e-6);if(per[m])per[m].push(n)});
+  const nat=per.map(ns=>Math.max(120,new Set(ns.map(n=>n.t)).size*27+2*P+8));
+  const avail=W-G-10;rows=[];let c=[],w=0;nat.forEach((nw,m)=>{if(c.length&&w+nw>avail){rows.push(c);c=[];w=0}c.push(m);w+=nw});if(c.length)rows.push(c);
+  mPos=[];let html='';
+  rows.forEach((ms,ri)=>{const tot=ms.reduce((a,m)=>a+nat[m],0),last=ri===rows.length-1,k=last&&tot<avail*.7?1:avail/tot;let x=G,s='',fg='';
+    ms.forEach(m=>{const mw=nat[m]*k;mPos[m]={row:ri,x0:x,w:mw};s+=`<rect class="mb" data-m="${m}" x="${x}" y="2" width="${mw}" height="${H-4}"/>`;x+=mw});
+    const xe=x;for(let i=0;i<6;i++)fg+=`<line class="st" x1="${G}" x2="${xe}" y1="${Y(i)}" y2="${Y(i)}"/><text class="sn" x="${G-12}" y="${Y(i)+4}">${SN[i]}</text>`;
+    fg+=`<line class="bl" x1="${G}" x2="${G}" y1="${Y(0)}" y2="${Y(5)}"/>`;
+    ms.forEach(m=>{const{x0,w:mw}=mPos[m],nx=t=>x0+P+(t-m*B)/B*(mw-2*P);
+      fg+=`<line class="bl" x1="${x0+mw}" x2="${x0+mw}" y1="${Y(0)}" y2="${Y(5)}"/><text class="mn" x="${x0+3}" y="13">${m+1}</text>`;
+      if(song.chords?.[m]&&(m===0||song.chords[m]!==song.chords[m-1]))fg+=`<text class="ch" x="${x0+P+10}" y="14">${esc(song.chords[m])}</text>`;
+      const ns=per[m],times=[...new Set(ns.map(n=>n.t))].sort((a,b)=>a-b);
+      // rytmehalser og bjelker
+      const dAt=t=>Math.min(...ns.filter(n=>n.t===t).map(n=>n.d));
+      times.forEach(t=>{const d=dAt(t),xx=nx(t);if(d<4)fg+=`<line class="stem" x1="${xx}" x2="${xx}" y1="${SB+8}" y2="${d>=2?SB+16:SB+24}"/>`;
+        if(d===1.5||d===.75||d===3)fg+=`<circle cx="${xx+5}" cy="${SB+20}" r="1.6" fill="currentColor" class="tq"/>`});
+      const grp={};times.forEach(t=>{if(dAt(t)<=.5)(grp[Math.floor(t+1e-6)]??=[]).push(t)});
+      Object.values(grp).forEach(g=>{if(g.length>1){fg+=`<line class="beam" x1="${nx(g[0])}" x2="${nx(g.at(-1))}" y1="${SB+24}" y2="${SB+24}"/>`;
+          if(g.some(t=>dAt(t)<=.25))fg+=`<line class="beam" x1="${nx(g[0])}" x2="${nx(g.at(-1))}" y1="${SB+19}" y2="${SB+19}"/>`}
+        else{const xx=nx(g[0]);fg+=`<line class="beam" x1="${xx}" x2="${xx+7}" y1="${SB+24}" y2="${SB+20}"/>`}});
+      // palm mute
+      let run=null;const flush=()=>{if(run){fg+=`<text class="tq" x="${run[0]+4}" y="24">P.M.</text>`;if(run[1]-run[0]>20)fg+=`<line class="pm" x1="${run[0]+20}" x2="${run[1]}" y1="21" y2="21"/>`;run=null}};
+      times.forEach(t=>{if(ns.some(n=>n.t===t&&n.pm)){const xx=nx(t);run=run?[run[0],xx]:[xx,xx]}else flush()});flush();
+      ns.forEach((n,i)=>{const xx=nx(n.t),lab=n.f<0?'x':String(n.f),bw=lab.length*8+4;
+        if(n.x&&!n.pm){const tx={b:'↑ full',h:'H',p:'P','/':'/','~':'~~~'}[n.x];if(tx)fg+=`<text class="tq" x="${xx+(n.x==='b'?8:0)}" y="24">${tx}</text>`}
+        fg+=`<g class="nt" data-m="${m}" data-i="${i}"><rect x="${xx-bw/2}" y="${Y(n.s)-7}" width="${bw}" height="14" rx="3"/><text x="${xx}" y="${Y(n.s)+4.5}">${lab}</text></g>`})});
+    html+=`<div class="row"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${s}${fg}</svg></div>`});
+  sheet.innerHTML=html;rowEls=[...sheet.querySelectorAll('.row')];noteEls=per.map(()=>[]);
+  sheet.querySelectorAll('.nt').forEach(el=>{const m=+el.dataset.m;noteEls[m].push({n:per[m][+el.dataset.i],el})});
+  lastRow=-1;lastM=-1;markLoop();drawCursor(curPos(),true)}
+function markLoop(){sheet.querySelectorAll('.mb').forEach(r=>{const m=+r.dataset.m;r.classList.toggle('lp',!!(S.loop&&m>=S.loop[0]&&m<=S.loop[1])||(S.pick?.length===1&&S.pick[0]===m))})}
+function drawCursor(p,force){
+  const B=S.song.beats,pc=Math.max(0,p);let m=Math.min(S.song.nM-1,Math.floor(pc/B+1e-9));const L=mPos[m];if(!L)return;
+  const fr=Math.min(1,(pc-m*B)/B),x=L.x0+P+fr*(L.w-2*P),r=rowEls[L.row];
+  cur.style.transform=`translate(${x+16-1}px,${r.offsetTop+Y(0)-9}px)`;
+  const moving=own()?S.playing:mPlaying();
+  if(L.row!==lastRow){lastRow=L.row;if(moving&&!force){const bx=r.getBoundingClientRect();if(bx.top<60||bx.bottom>innerHeight-140)r.scrollIntoView({block:'center',behavior:'smooth'})}}
+  if(m!==lastM){noteEls[lastM]?.forEach(o=>o.el.classList.remove('on'));lastM=m}
+  noteEls[m].forEach(o=>o.el.classList.toggle('on',moving&&o.n.t<=pc+.02&&pc<o.n.t+Math.max(o.n.d,.25)));
+  $('pos').textContent=p<-.01&&own()?'Inntelling…':`Takt ${m+1} / ${S.song.nM} · slag ${Math.floor(pc-m*B)+1}`}
+
+/* ---------- Hovedløkke ---------- */
+function frame(){requestAnimationFrame(frame);if(!S.song||!mPos.length)return;
+  let p=curPos();
+  if(own()&&S.playing&&p>=S.endBeat-1e-3){stopSynth();if(S.loop){wrapLoop();S.pos=loopStart();startSynth(false)}else{S.playing=false;S.pos=0;icon()}p=curPos()}
+  else if(!own()&&S.loop&&mPlaying()&&p>=loopEnd()){wrapLoop();mSeek(loopStart())}
+  if(!own())S.pos=Math.max(0,p);
+  if(own()&&S.playing&&p<S.anchorBeat)drawCursor(-1);else drawCursor(p);
+  icon()}
+
+/* ---------- UI ---------- */
+function fillSongs(){songs=[...DEMOS,...custom];$('songSel').innerHTML=`<optgroup label="Demo">${DEMOS.map(s=>`<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('')}</optgroup>`+
+  (custom.length?`<optgroup label="Mine låter">${custom.map(s=>`<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('')}</optgroup>`:'')}
+function openSong(id,ti=0){if(own()&&S.playing){stopSynth();S.playing=false}
+  const s=songs.find(x=>x.id===id)||songs[0];S.song=prep(s);S.ti=Math.min(ti,s.tracks.length-1);S.pos=0;S.loop=null;S.pick=null;
+  $('songSel').value=s.id;$('ttl').textContent=s.title;$('art').textContent=s.artist||'';
+  $('delBtn').hidden=!custom.some(c=>c.id===s.id);$('delBtn').textContent='Slett låt';
+  $('demoNote').hidden=!s.id.startsWith('demo');store.set('tablocked.last',s.id);
+  tracksUI();syncUI();layout();
+  const L=lk();if(S.src!=='synth'){$('url').value=(S.src==='yt'?L.yt:L.sp)||'';$('follow').hidden=true;$('offGrp').hidden=false;if($('url').value)connect()}}
+function tracksUI(){const t=S.song.tracks;
+  $('trk').innerHTML=t.map((tr,i)=>`<button data-t="${i}" aria-pressed="${i===S.ti}">${esc(tr.name)}</button>`).join('')+`<span class="meta">${bpm()} BPM · ${S.song.beats}/4 · ${S.song.nM} takter</span>`;
+  $('bothBtn').hidden=t.length<2;if(audio&&ac&&busSong!==S.song)makeBuses();else mix()}
+function syncUI(){$('off').value=off().toFixed(2);$('bpmLbl').textContent=bpm()+' BPM'}
+function setSrc(s){if(own()&&S.playing){S.pos=Math.max(S.anchorBeat,curPos());stopSynth();S.playing=false}
+  if(S.src==='yt'&&ytOk)yt.pauseVideo();if(S.src==='sp'&&sp&&!spSt.paused)sp.togglePlay();
+  S.src=s;document.querySelectorAll('#srcSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));
+  $('ext').hidden=s==='synth';$('ytHost').hidden=s!=='yt'||!yt||failed.yt;$('spHost').hidden=s!=='sp'||!sp||failed.sp;msg('');$('follow').hidden=true;$('offGrp').hidden=false;
+  $('srcHint').textContent={synth:'Fanene spilles med syntetisk gitar. Fartsendring påvirker ikke tonehøyden.',yt:'Lim inn en YouTube-lenke til låta (eller bare trykk Ctrl/Cmd+V hvor som helst på siden). Fanene følger videoen.',sp:'Lim inn en Spotify-sporlenke. Fanene følger låta, men Spotify tillater ikke endring av fart.'}[s];
+  $('url').placeholder=s==='yt'?'Lim inn YouTube-lenke':'Lim inn Spotify-lenke (open.spotify.com/track/…)';
+  $('url').value=(s==='yt'?lk().yt:lk().sp)||'';
+  const dis=s==='sp';$('spd').disabled=dis;document.querySelectorAll('.spd button').forEach(b=>b.disabled=dis);if(dis&&S.rate!==1)setRateQuiet(1);
+  if(s==='yt'&&ytOk)yt.setPlaybackRate(S.rate);
+  if(s!=='synth'&&$('url').value)connect();lastIcon=null;fRate()}
+function connect(){const u=$('url').value.trim();if(!u)return;
+  if(S.src==='yt'){const id=ytId(u);if(!id)return msg('Fant ingen YouTube-video-ID i lenka.',1);lk().yt=u;saveLinks();extId=id;if(failed.yt)return enterFollow();openYT(id)}
+  else{const uri=spUri(u);if(!uri)return msg('Lenka må peke på et spor, som open.spotify.com/track/…',1);lk().sp=u;saveLinks();extId=uri;if(failed.sp)return enterFollow();openSP(uri)}}
+function enterFollow(why){const yt=S.src==='yt';failed[S.src]=true;$('ytHost').hidden=true;$('spHost').hidden=true;
+  $('extLink').href=yt?'https://www.youtube.com/watch?v='+extId:'https://open.spotify.com/track/'+extId.split(':').pop();
+  $('extLink').textContent=yt?'Åpne videoen på YouTube':'Åpne låta i Spotify';
+  $('fWhy').textContent=(why||'Denne visningen kan ikke vise '+(yt?'YouTube-videoen':'Spotify-spilleren')+' inne i siden.')+' Følgemodus er slått på: låta spilles i sin egen fane, og fanene følger med.';
+  $('follow').hidden=false;$('offGrp').hidden=true;fRate();msg('');lastIcon=null}
+function fRate(){const p=Math.round(S.rate*100);$('fRate').textContent=S.src==='sp'?'':p===100?'Spill videoen i normal fart.':`Sett avspillingshastigheten på YouTube til ${p} % (tannhjulet → Avspillingshastighet → Egendefinert) så fanene og videoen går likt.`}
+function fStart(){stopSynth();S.pos=loopStart();S.playing=true;startSynth(false);icon()}
+function fSync(){if(!S.playing)return fStart();const B=S.song.beats,n=Math.max(0,Math.round(curPos()/B)*B);stopSynth();S.pos=n;startSynth(false)}
+function setOff(v){lk().off=Math.round(v*100)/100;saveLinks();syncUI()}
+
+$('songSel').onchange=e=>openSong(e.target.value);
+$('trk').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;S.ti=+b.dataset.t;tracksUI();layout();if(own()&&S.playing){S.pos=Math.max(S.anchorBeat,curPos());stopSynth();startSynth(false)}};
+$('srcSeg').onclick=e=>{const b=e.target.closest('button');b&&setSrc(b.dataset.s)};
+$('loadUrl').onclick=connect;
+const linkSrc=t=>ytId(t)&&/you|^[\w-]{11}$/.test(t)?'yt':spUri(t)?'sp':null;
+function useLink(t){t=t.trim();const k=linkSrc(t);if(!k)return false;if(S.src!==k)setSrc(k);$('url').value=t;connect();$('ext').scrollIntoView({block:'nearest',behavior:'smooth'});return true}
+addEventListener('paste',e=>{if(e.target.closest?.('input,textarea'))return;const t=e.clipboardData?.getData('text')||'';if(useLink(t))e.preventDefault()});
+$('url').addEventListener('paste',e=>{const t=e.clipboardData?.getData('text')||'';if(linkSrc(t.trim())){e.preventDefault();useLink(t)}});
+$('fStart').onclick=fStart;$('fSync').onclick=fSync;
+$('fSound').onclick=()=>{S.sound=!S.sound;$('fSound').setAttribute('aria-pressed',S.sound);if(S.playing){S.pos=Math.max(S.anchorBeat,curPos());stopSynth();startSynth(false)}};$('url').onkeydown=e=>{if(e.key==='Enter')connect()};
+$('off').onchange=e=>setOff(+e.target.value||0);
+$('offM').onclick=()=>setOff(off()-.05);$('offP').onclick=()=>setOff(off()+.05);
+$('tapStart').onclick=()=>{if(!mReady())return msg('Koble til og start låta først, og trykk akkurat der takt 1 begynner.',1);setOff(mTime());msg('Synk satt til '+off().toFixed(2)+' sek. Finjuster med −/+ ved behov.')};
+let taps=[];$('tapTempo').onclick=()=>{const n=performance.now();if(taps.length&&n-taps.at(-1)>2000)taps=[];taps.push(n);
+  if(taps.length>=4){const iv=(taps.at(-1)-taps[0])/(taps.length-1);lk().bpm=Math.round(60000/iv);saveLinks();syncUI();tracksUI()}else $('bpmLbl').textContent='Tapp '+(4-taps.length)+' til…'};
+$('play').onclick=togglePlay;
+$('home').onclick=()=>seekBeat(loopStart());
+$('spd').oninput=e=>setRate(+e.target.value/100);
+document.querySelectorAll('.spd button').forEach(b=>b.onclick=()=>setRate(+b.dataset.r/100));
+const tog=(id,k,after)=>$(id).onclick=()=>{S[k]=!S[k];$(id).setAttribute('aria-pressed',S[k]);after?.()};
+tog('trainBtn','train');tog('countBtn','countIn');
+tog('metroBtn','metro',()=>{if(own()&&S.playing){S.pos=Math.max(S.anchorBeat,curPos());stopSynth();startSynth(false)}});
+tog('bothBtn','both',()=>{mix();if(own()&&S.playing){S.pos=Math.max(S.anchorBeat,curPos());stopSynth();startSynth(false)}});
+$('loopBtn').onclick=()=>{if(S.loop||S.pick){S.loop=null;S.pick=null;$('loopBtn').setAttribute('aria-pressed',false);$('loopBtn').textContent='Loop';msg('')}
+  else{S.pick=[];$('loopBtn').setAttribute('aria-pressed',true);$('loopBtn').textContent='Velg takter…';msg('Klikk på første takt i loopen, deretter på siste.')}markLoop()};
+sheet.onclick=e=>{const r=e.target.closest('.mb')||e.target.closest('svg')&&document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.classList?.contains('mb'));if(!r)return;const m=+r.dataset.m;
+  if(S.pick){S.pick.push(m);if(S.pick.length===2){S.loop=[Math.min(...S.pick),Math.max(...S.pick)];S.pick=null;$('loopBtn').textContent=`Loop ${S.loop[0]+1}–${S.loop[1]+1} ✕`;msg('');seekBeat(S.loop[0]*S.song.beats)}markLoop();return}
+  seekBeat(m*S.song.beats)};
+$('delBtn').onclick=()=>{const b=$('delBtn');if(b.textContent!=='Bekreft sletting'){b.textContent='Bekreft sletting';return}
+  custom=custom.filter(c=>c.id!==S.song.id);store.set('tablocked.songs',custom);delete links[S.song.id];saveLinks();fillSongs();openSong(DEMOS[0].id)};
+addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||!$('imp').hidden)return;const B=S.song.beats;
+  if(e.code==='Space'){e.preventDefault();togglePlay()}else if(e.key==='ArrowRight'){e.preventDefault();seekBeat((Math.floor(S.pos/B+1e-6)+1)*B)}
+  else if(e.key==='ArrowLeft'){e.preventDefault();seekBeat((Math.ceil(S.pos/B-1e-6)-1)*B)}else if(e.key==='Home')seekBeat(loopStart());
+  else if((e.key==='s'||e.key==='S')&&failed[S.src])fSync();else if(e.key==='+'||e.key==='=')setRate(S.rate+.05);else if(e.key==='-')setRate(S.rate-.05)});
+new ResizeObserver(()=>layout()).observe(sheet);
+
+/* ---------- Import av tekst-tab ---------- */
+function parseTab(txt,B){
+  const L=txt.replace(/\t/g,'    ').split(/\r?\n/),isT=l=>(l.match(/-/g)||[]).length>=3&&/^\s*[A-Ga-g#b]{0,2}\s*[|:]?[-\d|:hpbrxX\/\\~()s.*]+\s*$/.test(l);
+  const blocks=[];let run=[];L.forEach(l=>{if(isT(l))run.push(l);else{if(run.length)blocks.push(run);run=[]}});if(run.length)blocks.push(run);
+  const notes=[];let mOff=0;const QD=[.25,.5,.75,1,1.5,2,3,4];
+  blocks.forEach(bl=>{for(let k=0;k+6<=bl.length;k+=6){
+    const body=bl.slice(k,k+6).map(l=>l.replace(/^\s*[A-Ga-g#b]{0,2}\s*/,'').replace(/\s+$/,'')),len=Math.max(...body.map(b=>b.length));
+    const bd=[];for(let c=0;c<len;c++)if(body[0][c]==='|'&&body[0][c-1]!=='|')bd.push(c);if(!bd.length||bd[0]>1)bd.unshift(-1);if(bd.at(-1)<len-2)bd.push(len);
+    let mi=0;for(let j=0;j+1<bd.length;j++){let st=bd[j]+1;while(body[0][st]==='|')st++;const en=bd[j+1],wid=en-st;if(wid<2)continue;
+      for(let s=0;s<6;s++){const ln=body[s]||'';let pend=null,c=st;while(c<en){const ch=ln[c];
+        if(/\d/.test(ch)){let num=ch;if(/\d/.test(ln[c+1]||'')&&c+1<en&&+(ch+ln[c+1])<=24)num+=ln[c+1];
+          const t=Math.round(((mOff+mi)*B+(c-st)/wid*B)*4)/4,n={t,s,f:+num,x:pend||undefined};pend=null;c+=num.length;
+          if(ln[c]==='b'||ln[c]==='~'){n.x=ln[c];c++}notes.push(n);continue}
+        if(ch==='x'||ch==='X')notes.push({t:Math.round(((mOff+mi)*B+(c-st)/wid*B)*4)/4,s,f:-1});
+        else if('hp/\\s'.includes(ch))pend=ch==='h'||ch==='p'?ch:'/';
+        c++}}
+      mi++}
+    mOff+=mi}});
+  const ts=[...new Set(notes.map(n=>n.t))].sort((a,b)=>a-b);
+  ts.forEach((t,i)=>{const barEnd=(Math.floor(t/B+1e-6)+1)*B,gap=Math.min(ts[i+1]??barEnd,barEnd)-t,d=QD.filter(q=>q<=gap+1e-6).at(-1)||.25;notes.forEach(n=>{if(n.t===t)n.d=d})});
+  return{notes,nM:mOff}}
+const EX={title:'Eget riff',artist:'Importert eksempel',bpm:100,
+ r:`e|----------------|----------------|
+B|----------------|----------------|
+G|----------------|----------------|
+D|2-2-2-2-5-5-5-5-|7-7-7-7-5-5-4-4-|
+A|2-2-2-2-5-5-5-5-|7-7-7-7-5-5-4-4-|
+E|0-0-0-0-3-3-3-3-|5-5-5-5-3-3-2-2-|`,
+ l:`e|----------------|----------------|
+B|--------5---8b--|5-------3-------|
+G|4---7h9---------|----7-----4-----|
+D|----------------|----------------|
+A|----------------|----------------|
+E|----------------|----------------|`};
+$('impBtn').onclick=()=>{$('imp').hidden=false;$('iErr').hidden=true;$('iTitle').focus()};
+$('iCancel').onclick=()=>{$('imp').hidden=true};
+$('imp').onclick=e=>{if(e.target.id==='imp')$('imp').hidden=true};
+addEventListener('keydown',e=>{if(e.key==='Escape')$('imp').hidden=true});
+$('iEx').onclick=()=>{$('iTitle').value=EX.title;$('iArtist').value=EX.artist;$('iBpm').value=EX.bpm;$('iBeats').value=4;$('iR').value=EX.r;$('iL').value=EX.l};
+$('iSave').onclick=()=>{const B=Math.max(2,Math.min(12,+$('iBeats').value||4)),r=parseTab($('iR').value,B),l=parseTab($('iL').value,B);
+  const err=t=>{$('iErr').hidden=false;$('iErr').textContent=t};
+  if(!r.notes.length&&!l.notes.length)return err('Fant ingen tab-linjer. Sjekk at hvert system har seks linjer som e|---, B|---, osv.');
+  const tracks=[];if(r.notes.length)tracks.push({name:l.notes.length?'Rytme':'Gitar',tone:'crunch',notes:r.notes});if(l.notes.length)tracks.push({name:r.notes.length?'Lead':'Gitar',tone:'lead',notes:l.notes});
+  const id='u'+Date.now(),song={id,title:$('iTitle').value.trim()||'Uten tittel',artist:$('iArtist').value.trim(),bpm:Math.max(30,Math.min(300,+$('iBpm').value||100)),beats:B,nM:Math.max(r.nM,l.nM),tracks};
+  const link=$('iLink').value.trim();if(link){links[id]={};if(ytId(link))links[id].yt=link;else if(spUri(link))links[id].sp=link;saveLinks()}
+  custom.push(song);store.set('tablocked.songs',custom);fillSongs();$('imp').hidden=true;['iTitle','iArtist','iLink','iR','iL'].forEach(i=>$(i).value='');
+  openSong(id);if(links[id]?.yt)setSrc('yt');else if(links[id]?.sp)setSrc('sp')};
+
+/* ---------- Oppstart ---------- */
+const hot=window.claude?.hot;
+hot?.snapshot(()=>({id:S.song?.id,ti:S.ti,rate:S.rate,imp:Object.fromEntries(['iTitle','iArtist','iBpm','iBeats','iLink','iR','iL'].map(i=>[i,$(i).value]))}));
+function start(d){fillSongs();openSong(d?.id||(store.get('tablocked.last',null)??store.get('fretlys.last',DEMOS[0].id)),d?.ti||0);if(d?.rate)setRate(d.rate);
+  if(d?.imp)Object.entries(d.imp).forEach(([k,v])=>{if($(k)&&v)$(k).value=v});requestAnimationFrame(frame)}
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
